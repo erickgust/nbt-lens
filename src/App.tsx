@@ -1,6 +1,71 @@
 import { FileUp, SearchIcon } from "lucide-react";
 import TagButton from "./components/TagButton";
 
+type NbtTagType = "Compound" | "List" | "Float" | "String" | "Int";
+
+type NbtTag = {
+  name: string;
+  tagType: NbtTagType;
+  value: string;
+  depth: number;
+  expanded?: boolean;
+};
+
+const nbtTags: NbtTag[] = [
+  {
+    name: "Data",
+    tagType: "Compound",
+    value: "18 children",
+    depth: 0,
+    expanded: true,
+  },
+  {
+    name: "Player",
+    tagType: "Compound",
+    value: "42 children",
+    depth: 1,
+    expanded: true,
+  },
+  {
+    name: "Pos",
+    tagType: "List",
+    value: "[3 doubles]",
+    depth: 2,
+  },
+  {
+    name: "Inventory",
+    tagType: "List",
+    value: "36 compounds",
+    depth: 2,
+    expanded: false,
+  },
+  {
+    name: "Health",
+    tagType: "Float",
+    value: "20.0",
+    depth: 2,
+  },
+  {
+    name: "WorldGenSettings",
+    tagType: "Compound",
+    value: "7 children",
+    depth: 1,
+    expanded: false,
+  },
+  {
+    name: "LevelName",
+    tagType: "String",
+    value: "New World",
+    depth: 1,
+  },
+  {
+    name: "GameType",
+    tagType: "Int",
+    value: "1",
+    depth: 1,
+  },
+];
+
 function App() {
   return (
     <div className="text-sm text-zinc-600 flex flex-col flex-1">
@@ -55,78 +120,11 @@ function App() {
             </div>
 
             <ul aria-labelledby="tags-heading">
-              <li>
-                <TagButton
-                  name="Data"
-                  tagType="Compound"
-                  value="18 children"
-                  depth={0}
-                  expanded
-                />
-                <ul>
-                  <li>
-                    <TagButton
-                      name="Player"
-                      tagType="Compound"
-                      value="42 children"
-                      depth={1}
-                      expanded
-                    />
-                    <ul>
-                      <li>
-                        <TagButton
-                          name="Pos"
-                          tagType="List"
-                          value="[3 doubles]"
-                          depth={2}
-                        />
-                      </li>
-                      <li>
-                        <TagButton
-                          name="Inventory"
-                          tagType="List"
-                          value="36 compounds"
-                          depth={2}
-                          expanded={false}
-                        />
-                      </li>
-                      <li>
-                        <TagButton
-                          name="Health"
-                          tagType="Float"
-                          value="20.0"
-                          depth={2}
-                        />
-                      </li>
-                    </ul>
-                  </li>
-                  <li>
-                    <TagButton
-                      name="WorldGenSettings"
-                      tagType="Compound"
-                      value="7 children"
-                      depth={1}
-                      expanded={false}
-                    />
-                  </li>
-                  <li>
-                    <TagButton
-                      name="LevelName"
-                      tagType="String"
-                      value="New World"
-                      depth={1}
-                    />
-                  </li>
-                  <li>
-                    <TagButton
-                      name="GameType"
-                      tagType="Int"
-                      value="1"
-                      depth={1}
-                    />
-                  </li>
-                </ul>
-              </li>
+              {nbtTags.map((tag) => (
+                <li key={tag.name}>
+                  <TagButton {...tag} />
+                </li>
+              ))}
             </ul>
           </div>
         </main>
