@@ -8,6 +8,7 @@ type NbtTag = {
   name: string;
   tagType: NbtTagType;
   value: string;
+  size: string;
   depth: number;
   expanded?: boolean;
 };
@@ -17,6 +18,7 @@ const nbtTags: NbtTag[] = [
     name: "Data",
     tagType: "Compound",
     value: "18 children",
+    size: "2.1 MB",
     depth: 0,
     expanded: true,
   },
@@ -24,6 +26,7 @@ const nbtTags: NbtTag[] = [
     name: "Player",
     tagType: "Compound",
     value: "42 children",
+    size: "768 KB",
     depth: 1,
     expanded: true,
   },
@@ -31,12 +34,14 @@ const nbtTags: NbtTag[] = [
     name: "Pos",
     tagType: "List",
     value: "[3 doubles]",
+    size: "24 B",
     depth: 2,
   },
   {
     name: "Inventory",
     tagType: "List",
     value: "36 compounds",
+    size: "512 KB",
     depth: 2,
     expanded: false,
   },
@@ -44,12 +49,14 @@ const nbtTags: NbtTag[] = [
     name: "Health",
     tagType: "Float",
     value: "20.0",
+    size: "4 B",
     depth: 2,
   },
   {
     name: "WorldGenSettings",
     tagType: "Compound",
     value: "7 children",
+    size: "1.2 MB",
     depth: 1,
     expanded: false,
   },
@@ -57,12 +64,14 @@ const nbtTags: NbtTag[] = [
     name: "LevelName",
     tagType: "String",
     value: "New World",
+    size: "11 B",
     depth: 1,
   },
   {
     name: "GameType",
     tagType: "Int",
     value: "1",
+    size: "4 B",
     depth: 1,
   },
 ];
@@ -125,7 +134,14 @@ function App() {
             <ul aria-labelledby="tags-heading">
               {nbtTags.map((tag) => (
                 <li key={tag.name}>
-                  <TagButton {...tag} onClick={() => setSelectedTag(tag)} />
+                  <TagButton
+                    name={tag.name}
+                    tagType={tag.tagType}
+                    value={tag.value}
+                    depth={tag.depth}
+                    expanded={tag.expanded}
+                    onClick={() => setSelectedTag(tag)}
+                  />
                 </li>
               ))}
             </ul>
@@ -149,18 +165,14 @@ function App() {
 
             <dl className="mt-6 grid grid-cols-[80px_1fr] gap-3 text-[13px]">
               <dt>Type</dt>
-              <dd className="font-mono text-zinc-900">
-                {selectedTag.tagType}
-              </dd>
+              <dd className="font-mono text-zinc-900">{selectedTag.tagType}</dd>
               <dt>Value</dt>
-              <dd className="font-mono text-zinc-900">
-                {selectedTag.value}
-              </dd>
+              <dd className="font-mono text-zinc-900">{selectedTag.value}</dd>
               <dt>Size</dt>
-              <dd className="font-mono text-zinc-900">2.1 MB</dd>
+              <dd className="font-mono text-zinc-900">{selectedTag.size}</dd>
             </dl>
 
-            <div>
+            <div className="mt-6 border-t border-zinc-400/30 pt-4">
               <h3 className="text-[13px] font-medium text-zinc-900">
                 Relative size
               </h3>
