@@ -131,13 +131,70 @@ function App() {
           </div>
         </main>
 
-        <aside aria-labelledby="details-heading" className="flex-3">
-          <h2 id="details-heading" className="text-lg font-medium mb-4">
-            Details
+        <aside
+          aria-labelledby="details-heading"
+          className="flex-3 p-5 bg-zinc-300/50"
+        >
+          <h2
+            id="details-heading"
+            className="font-medium mb-1 text-base text-zinc-900"
+          >
+            Data
           </h2>
-          <p className="text-zinc-600">
-            This is where the details of the selected NBT tag will be displayed.
-          </p>
+          <p className="text-zinc-600 text-xs font-mono">root.Data</p>
+
+          <dl className="mt-6 grid grid-cols-[80px_1fr] gap-3 text-[13px]">
+            <dt>Type</dt>
+            <dd className="font-mono text-zinc-900">Compound</dd>
+            <dt>Value</dt>
+            <dd className="font-mono text-zinc-900">18 children</dd>
+            <dt>Size</dt>
+            <dd className="font-mono text-zinc-900">2.1 MB</dd>
+          </dl>
+
+          <div>
+            <h3 className="text-[13px] font-medium text-zinc-900">
+              Relative size
+            </h3>
+            <div className="mt-2 text-xs">
+              <div className="grid grid-cols-[70px_1fr_40px] gap-2 items-center leading-loose my-2">
+                <span>Inventory</span>
+                <div className="w-full bg-zinc-200 rounded-full h-1.5">
+                  <span
+                    className="block h-full bg-zinc-400 rounded-full w-(--meter)"
+                    style={{ "--meter": "72%" } as React.CSSProperties}
+                  />
+                </div>
+                <output className="font-mono text-zinc-900 text-right">
+                  72%
+                </output>
+              </div>
+              <div className="grid grid-cols-[70px_1fr_40px] gap-2 items-center leading-loose my-2">
+                <span>Attributes</span>
+                <div className="w-full bg-zinc-200 rounded-full h-1.5">
+                  <span
+                    className="block h-full bg-zinc-400 rounded-full w-(--meter)"
+                    style={{ "--meter": "18%" } as React.CSSProperties}
+                  />
+                </div>
+                <output className="font-mono text-zinc-900 text-right">
+                  18%
+                </output>
+              </div>
+              <div className="grid grid-cols-[70px_1fr_40px] gap-2 items-center leading-loose my-2">
+                <span>Other</span>
+                <div className="w-full bg-zinc-200 rounded-full h-1.5">
+                  <span
+                    className="block h-full bg-zinc-400 rounded-full w-(--meter)"
+                    style={{ "--meter": "10%" } as React.CSSProperties}
+                  />
+                </div>
+                <output className="font-mono text-zinc-900 text-right">
+                  10%
+                </output>
+              </div>
+            </div>
+          </div>
         </aside>
       </div>
     </div>
