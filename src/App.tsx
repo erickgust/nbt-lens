@@ -1,3 +1,4 @@
+import { FileUp, SearchIcon } from "lucide-react";
 import TagButton from "./components/TagButton";
 
 function App() {
@@ -11,8 +12,9 @@ function App() {
 
         <button
           type="button"
-          className="text-zinc-900 bg-zinc-50 py-2 px-4 border border-zinc-300 hover:bg-zinc-100"
+          className="text-zinc-900 bg-zinc-50 rounded-lg py-2 px-4 border border-zinc-300 hover:bg-zinc-100"
         >
+          <FileUp className="size-4 inline-block mr-2" aria-hidden="true" />
           Open file
         </button>
       </header>
@@ -25,8 +27,29 @@ function App() {
           <h2 id="tags-heading" className="sr-only">
             NBT tags
           </h2>
+
+          <div className="relative mb-4">
+            <SearchIcon
+              className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
+              aria-hidden="true"
+            />
+            <label htmlFor="search" className="sr-only">
+              Search tags
+            </label>
+            <input
+              type="text"
+              id="search"
+              placeholder="Search keys, values, or paths…"
+              className="w-full rounded-lg border border-zinc-300 pl-9 pr-20 py-2 text-sm focus:outline-none focus:ring bg-zinc-50 focus:ring-zinc-400"
+            />
+
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
+              ⌘ K
+            </span>
+          </div>
+
           <div>
-            <div className="flex justify-between items-center text-[13px] border-b border-zinc-300 py-1">
+            <div className="flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
               <span>2,841 tags</span>
               <span>Parsed locally in 42 ms</span>
             </div>
