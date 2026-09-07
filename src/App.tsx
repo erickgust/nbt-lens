@@ -1,22 +1,22 @@
 import { FileUp, SearchIcon } from "lucide-react";
-import TagButton from "./components/TagButton";
+import NodeButton from "./components/NodeButton";
 import { useState } from "react";
 
-type NbtTagType = "Compound" | "List" | "Float" | "String" | "Int";
+type NbtNodeType = "Compound" | "List" | "Float" | "String" | "Int";
 
-type NbtTag = {
+type NbtNode = {
   name: string;
-  tagType: NbtTagType;
+  nodeType: NbtNodeType;
   value: string;
   size: string;
   depth: number;
   expanded?: boolean;
 };
 
-const nbtTags: NbtTag[] = [
+const nbtNodes: NbtNode[] = [
   {
     name: "Data",
-    tagType: "Compound",
+    nodeType: "Compound",
     value: "18 children",
     size: "2.1 MB",
     depth: 0,
@@ -24,7 +24,7 @@ const nbtTags: NbtTag[] = [
   },
   {
     name: "Player",
-    tagType: "Compound",
+    nodeType: "Compound",
     value: "42 children",
     size: "768 KB",
     depth: 1,
@@ -32,14 +32,14 @@ const nbtTags: NbtTag[] = [
   },
   {
     name: "Pos",
-    tagType: "List",
+    nodeType: "List",
     value: "[3 doubles]",
     size: "24 B",
     depth: 2,
   },
   {
     name: "Inventory",
-    tagType: "List",
+    nodeType: "List",
     value: "36 compounds",
     size: "512 KB",
     depth: 2,
@@ -47,14 +47,14 @@ const nbtTags: NbtTag[] = [
   },
   {
     name: "Health",
-    tagType: "Float",
+    nodeType: "Float",
     value: "20.0",
     size: "4 B",
     depth: 2,
   },
   {
     name: "WorldGenSettings",
-    tagType: "Compound",
+    nodeType: "Compound",
     value: "7 children",
     size: "1.2 MB",
     depth: 1,
@@ -62,14 +62,14 @@ const nbtTags: NbtTag[] = [
   },
   {
     name: "LevelName",
-    tagType: "String",
+    nodeType: "String",
     value: "New World",
     size: "11 B",
     depth: 1,
   },
   {
     name: "GameType",
-    tagType: "Int",
+    nodeType: "Int",
     value: "1",
     size: "4 B",
     depth: 1,
@@ -77,7 +77,7 @@ const nbtTags: NbtTag[] = [
 ];
 
 function App() {
-  const [selectedTag, setSelectedTag] = useState<NbtTag | null>(null);
+  const [selectedNode, setSelectedNode] = useState<NbtNode | null>(null);
 
   return (
     <div className="text-sm text-zinc-600 flex flex-col flex-1">
@@ -98,11 +98,11 @@ function App() {
 
       <div className="flex-1 flex">
         <main
-          aria-labelledby="tags-heading"
+          aria-labelledby="nodes-heading"
           className="flex-4 border-r border-zinc-300 p-4"
         >
-          <h2 id="tags-heading" className="sr-only">
-            NBT tags
+          <h2 id="nodes-heading" className="sr-only">
+            NBT nodes
           </h2>
 
           <div className="relative mb-4">
@@ -111,7 +111,7 @@ function App() {
               aria-hidden="true"
             />
             <label htmlFor="search" className="sr-only">
-              Search tags
+              Search nodes
             </label>
             <input
               type="text"
@@ -127,20 +127,20 @@ function App() {
 
           <div>
             <div className="flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
-              <span>2,841 tags</span>
+              <span>2,841 nodes</span>
               <span>Parsed locally in 42 ms</span>
             </div>
 
-            <ul aria-labelledby="tags-heading">
-              {nbtTags.map((tag) => (
-                <li key={tag.name}>
-                  <TagButton
-                    name={tag.name}
-                    tagType={tag.tagType}
-                    value={tag.value}
-                    depth={tag.depth}
-                    expanded={tag.expanded}
-                    onClick={() => setSelectedTag(tag)}
+            <ul aria-labelledby="nodes-heading">
+              {nbtNodes.map((node) => (
+                <li key={node.name}>
+                  <NodeButton
+                    name={node.name}
+                    nodeType={node.nodeType}
+                    value={node.value}
+                    depth={node.depth}
+                    expanded={node.expanded}
+                    onClick={() => setSelectedNode(node)}
                   />
                 </li>
               ))}
@@ -148,7 +148,7 @@ function App() {
           </div>
         </main>
 
-        {selectedTag && (
+        {selectedNode && (
           <aside
             aria-labelledby="details-heading"
             className="flex-3 p-5 bg-zinc-300/50"
@@ -157,19 +157,19 @@ function App() {
               id="details-heading"
               className="font-medium mb-1 text-base text-zinc-900"
             >
-              {selectedTag.name}
+              {selectedNode.name}
             </h2>
             <p className="text-zinc-600 text-xs font-mono">
-              root.{selectedTag.name}
+              root.{selectedNode.name}
             </p>
 
             <dl className="mt-6 grid grid-cols-[80px_1fr] gap-3 text-[13px]">
               <dt>Type</dt>
-              <dd className="font-mono text-zinc-900">{selectedTag.tagType}</dd>
+              <dd className="font-mono text-zinc-900">{selectedNode.nodeType}</dd>
               <dt>Value</dt>
-              <dd className="font-mono text-zinc-900">{selectedTag.value}</dd>
+              <dd className="font-mono text-zinc-900">{selectedNode.value}</dd>
               <dt>Size</dt>
-              <dd className="font-mono text-zinc-900">{selectedTag.size}</dd>
+              <dd className="font-mono text-zinc-900">{selectedNode.size}</dd>
             </dl>
 
             <div className="mt-6 border-t border-zinc-400/30 pt-4">

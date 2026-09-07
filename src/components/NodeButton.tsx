@@ -1,25 +1,25 @@
 import { ChevronDown } from "lucide-react";
 import type { ComponentPropsWithoutRef, CSSProperties } from "react";
 
-type TagButtonProps = Omit<
+type NodeButtonProps = Omit<
   ComponentPropsWithoutRef<"button">,
   "children" | "name" | "type" | "value" | "className" | "style"
 > & {
   name: string;
-  tagType: string;
+  nodeType: string;
   value: string;
   depth: number;
   expanded?: boolean;
 };
 
-function TagButton({
+function NodeButton({
   name,
-  tagType,
+  nodeType,
   value,
   depth,
   expanded,
   ...buttonProps
-}: TagButtonProps) {
+}: NodeButtonProps) {
   return (
     <button
       {...buttonProps}
@@ -36,10 +36,10 @@ function TagButton({
         )}
         <span className="col-start-2">{name}</span>
       </span>
-      <span className="font-mono text-xs mt-1">{tagType}</span>
+      <span className="font-mono text-xs mt-1">{nodeType}</span>
       <span className="font-mono text-xs mt-1">{value}</span>
     </button>
   );
 }
 
-export default TagButton;
+export default NodeButton;
