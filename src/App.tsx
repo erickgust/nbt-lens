@@ -2,82 +2,109 @@ import { FileUp, SearchIcon } from "lucide-react";
 import NodeButton from "./components/NodeButton";
 import { useState } from "react";
 
-type NbtNodeType = "Compound" | "List" | "Float" | "String" | "Int";
+type NodeTypeWithoutChildren = "Float" | "String" | "Int";
+type NodeTypeWithChildren = "Compound" | "List";
 
-type NbtNode = {
+type NbtNodeBase = {
   name: string;
-  nodeType: NbtNodeType;
   value: string;
   size: string;
+};
+
+type NbtNodeWithChildren = NbtNodeBase & {
+  nodeType: NodeTypeWithChildren;
+  children: NbtNode[] | null;
+};
+
+type NbtNodeWithoutChildren = NbtNodeBase & {
+  nodeType: NodeTypeWithoutChildren;
+};
+
+type NbtNode = NbtNodeWithChildren | NbtNodeWithoutChildren;
+
+type FlattenedNbtNode = Omit<NbtNode, "children"> & {
   depth: number;
   expanded?: boolean;
 };
 
-const nbtNodes: NbtNode[] = [
-  {
-    name: "Data",
-    nodeType: "Compound",
-    value: "18 children",
-    size: "2.1 MB",
-    depth: 0,
-    expanded: true,
-  },
-  {
-    name: "Player",
-    nodeType: "Compound",
-    value: "42 children",
-    size: "768 KB",
-    depth: 1,
-    expanded: true,
-  },
-  {
-    name: "Pos",
-    nodeType: "List",
-    value: "[3 doubles]",
-    size: "24 B",
-    depth: 2,
-  },
-  {
-    name: "Inventory",
-    nodeType: "List",
-    value: "36 compounds",
-    size: "512 KB",
-    depth: 2,
-    expanded: false,
-  },
-  {
-    name: "Health",
-    nodeType: "Float",
-    value: "20.0",
-    size: "4 B",
-    depth: 2,
-  },
-  {
-    name: "WorldGenSettings",
-    nodeType: "Compound",
-    value: "7 children",
-    size: "1.2 MB",
-    depth: 1,
-    expanded: false,
-  },
-  {
-    name: "LevelName",
-    nodeType: "String",
-    value: "New World",
-    size: "11 B",
-    depth: 1,
-  },
-  {
-    name: "GameType",
-    nodeType: "Int",
-    value: "1",
-    size: "4 B",
-    depth: 1,
-  },
-];
+const nbtNode: NbtNode = {
+  name: "Data",
+  nodeType: "Compound",
+  value: "18 children",
+  size: "2.1 MB",
+  children: [
+    {
+      name: "Player",
+      nodeType: "Compound",
+      value: "42 children",
+      size: "768 KB",
+      children: [
+        {
+          name: "Pos",
+          nodeType: "List",
+          value: "[3 doubles]",
+          size: "24 B",
+          children: null,
+        },
+        {
+          name: "Inventory",
+          nodeType: "List",
+          value: "36 compounds",
+          size: "512 KB",
+          children: [],
+        },
+        {
+          name: "Health",
+          nodeType: "Float",
+          value: "20.0",
+          size: "4 B",
+        },
+      ],
+    },
+    {
+      name: "WorldGenSettings",
+      nodeType: "Compound",
+      value: "7 children",
+      size: "1.2 MB",
+      children: [],
+    },
+    {
+      name: "LevelName",
+      nodeType: "String",
+      value: "New World",
+      size: "11 B",
+    },
+    {
+      name: "GameType",
+      nodeType: "Int",
+      value: "1",
+      size: "4 B",
+    },
+  ],
+};
+
+function flattenNbtNodes(node: NbtNode, depth = 0): FlattenedNbtNode[] {
+  const hasChildren = "children" in node && node.children;
+
+  const flattened: FlattenedNbtNode[] = [
+    { ...node, depth, expanded: hasChildren ? false : undefined },
+  ];
+
+  if (hasChildren) {
+    for (const child of node.children!) {
+      flattened.push(...flattenNbtNodes(child, depth + 1));
+    }
+  }
+
+  return flattened;
+}
+
+const nbtNodes = flattenNbtNodes(nbtNode);
 
 function App() {
-  const [selectedNode, setSelectedNode] = useState<NbtNode | null>(null);
+  const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode | null>(
+    null,
+  );
 
   return (
     <div className="text-sm text-zinc-600 flex flex-col flex-1">
@@ -165,7 +192,9 @@ function App() {
 
             <dl className="mt-6 grid grid-cols-[80px_1fr] gap-3 text-[13px]">
               <dt>Type</dt>
-              <dd className="font-mono text-zinc-900">{selectedNode.nodeType}</dd>
+              <dd className="font-mono text-zinc-900">
+                {selectedNode.nodeType}
+              </dd>
               <dt>Value</dt>
               <dd className="font-mono text-zinc-900">{selectedNode.value}</dd>
               <dt>Size</dt>
