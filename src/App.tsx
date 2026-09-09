@@ -105,25 +105,27 @@ function getVisibleNodes(
   depth = 0,
   parentPath = "root",
 ): FlattenedNbtNode[] {
-  const hasChildren = isContainer(node) && node.children.length > 0;
   const path = `${parentPath}.${node.name}`;
+  const hasChildren = isContainer(node) && node.children.length > 0;
+  const expanded = hasChildren && expandedIds.has(node.id);
 
-  const flattened: FlattenedNbtNode[] = [
-    {
-      node,
-      depth,
-      path,
-      expanded: hasChildren ? expandedIds.has(node.id) : undefined,
-    },
-  ];
+  const current: FlattenedNbtNode = {
+    node,
+    depth,
+    path,
+    expanded: hasChildren ? expanded : undefined,
+  };
 
-  if (hasChildren && expandedIds.has(node.id)) {
-    for (const child of node.children!) {
-      flattened.push(...getVisibleNodes(child, expandedIds, depth + 1, path));
-    }
+  if (!expanded || !isContainer(node)) {
+    return [current];
   }
 
-  return flattened;
+  return [
+    current,
+    ...node.children.flatMap((child) =>
+      getVisibleNodes(child, expandedIds, depth + 1, path),
+    ),
+  ];
 }
 
 function App() {
