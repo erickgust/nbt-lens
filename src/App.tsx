@@ -6,47 +6,55 @@ type NodeTypeWithoutChildren = "Float" | "String" | "Int";
 type NodeTypeWithChildren = "Compound" | "List";
 
 type NbtNodeBase = {
+  id: string;
   name: string;
   value: string;
   size: string;
 };
 
-type NbtNodeWithChildren = NbtNodeBase & {
+type NbtContainerNode = NbtNodeBase & {
   nodeType: NodeTypeWithChildren;
-  children: NbtNode[] | null;
+  children: NbtNode[];
 };
 
-type NbtNodeWithoutChildren = NbtNodeBase & {
+type NbtValueNode = NbtNodeBase & {
   nodeType: NodeTypeWithoutChildren;
+  children?: never;
 };
 
-type NbtNode = NbtNodeWithChildren | NbtNodeWithoutChildren;
+type NbtNode = NbtContainerNode | NbtValueNode;
 
-type FlattenedNbtNode = Omit<NbtNode, "children"> & {
+type FlattenedNbtNode = {
+  node: NbtNode;
   depth: number;
+  path: string;
   expanded?: boolean;
 };
 
 const nbtNode: NbtNode = {
+  id: crypto.randomUUID(),
   name: "Data",
   nodeType: "Compound",
   value: "18 children",
   size: "2.1 MB",
   children: [
     {
+      id: crypto.randomUUID(),
       name: "Player",
       nodeType: "Compound",
       value: "42 children",
       size: "768 KB",
       children: [
         {
+          id: crypto.randomUUID(),
           name: "Pos",
           nodeType: "List",
           value: "[3 doubles]",
           size: "24 B",
-          children: null,
+          children: [],
         },
         {
+          id: crypto.randomUUID(),
           name: "Inventory",
           nodeType: "List",
           value: "36 compounds",
@@ -54,6 +62,7 @@ const nbtNode: NbtNode = {
           children: [],
         },
         {
+          id: crypto.randomUUID(),
           name: "Health",
           nodeType: "Float",
           value: "20.0",
@@ -62,6 +71,7 @@ const nbtNode: NbtNode = {
       ],
     },
     {
+      id: crypto.randomUUID(),
       name: "WorldGenSettings",
       nodeType: "Compound",
       value: "7 children",
@@ -69,12 +79,14 @@ const nbtNode: NbtNode = {
       children: [],
     },
     {
+      id: crypto.randomUUID(),
       name: "LevelName",
       nodeType: "String",
       value: "New World",
       size: "11 B",
     },
     {
+      id: crypto.randomUUID(),
       name: "GameType",
       nodeType: "Int",
       value: "1",
@@ -83,28 +95,62 @@ const nbtNode: NbtNode = {
   ],
 };
 
-function flattenNbtNodes(node: NbtNode, depth = 0): FlattenedNbtNode[] {
-  const hasChildren = "children" in node && node.children;
+function isContainer(node: NbtNode): node is NbtContainerNode {
+  return node.nodeType === "Compound" || node.nodeType === "List";
+}
+
+function getVisibleNodes(
+  node: NbtNode,
+  expandedIds: Set<string>,
+  depth = 0,
+  parentPath = "root",
+): FlattenedNbtNode[] {
+  const hasChildren = isContainer(node) && node.children.length > 0;
+  const path = `${parentPath}.${node.name}`;
 
   const flattened: FlattenedNbtNode[] = [
-    { ...node, depth, expanded: hasChildren ? false : undefined },
+    {
+      node,
+      depth,
+      path,
+      expanded: hasChildren ? expandedIds.has(node.id) : undefined,
+    },
   ];
 
-  if (hasChildren) {
+  if (hasChildren && expandedIds.has(node.id)) {
     for (const child of node.children!) {
-      flattened.push(...flattenNbtNodes(child, depth + 1));
+      flattened.push(...getVisibleNodes(child, expandedIds, depth + 1, path));
     }
   }
 
   return flattened;
 }
 
-const nbtNodes = flattenNbtNodes(nbtNode);
-
 function App() {
-  const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode | null>(
-    null,
+  const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode>({
+    node: nbtNode,
+    depth: 0,
+    path: `root.${nbtNode.name}`,
+    expanded: true,
+  });
+
+  const [expandedIds, setExpandedIds] = useState(
+    () => new Set<string>([nbtNode.id]),
   );
+
+  const visibleNodes = getVisibleNodes(nbtNode, expandedIds);
+
+  function onToggleNode(nodeId: string) {
+    setExpandedIds((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(nodeId)) {
+        newSet.delete(nodeId);
+      } else {
+        newSet.add(nodeId);
+      }
+      return newSet;
+    });
+  }
 
   return (
     <div className="text-sm text-zinc-600 flex flex-col flex-1">
@@ -159,15 +205,21 @@ function App() {
             </div>
 
             <ul aria-labelledby="nodes-heading">
-              {nbtNodes.map((node) => (
-                <li key={node.name}>
+              {visibleNodes.map((row) => (
+                <li key={row.node.id}>
                   <NodeButton
-                    name={node.name}
-                    nodeType={node.nodeType}
-                    value={node.value}
-                    depth={node.depth}
-                    expanded={node.expanded}
-                    onClick={() => setSelectedNode(node)}
+                    name={row.node.name}
+                    nodeType={row.node.nodeType}
+                    value={row.node.value}
+                    depth={row.depth}
+                    expanded={row.expanded}
+                    onClick={() => {
+                      setSelectedNode(row);
+
+                      if (row.expanded !== undefined) {
+                        onToggleNode(row.node.id);
+                      }
+                    }}
                   />
                 </li>
               ))}
@@ -184,21 +236,25 @@ function App() {
               id="details-heading"
               className="font-medium mb-1 text-base text-zinc-900"
             >
-              {selectedNode.name}
+              {selectedNode.node.name}
             </h2>
             <p className="text-zinc-600 text-xs font-mono">
-              root.{selectedNode.name}
+              {selectedNode.path}
             </p>
 
             <dl className="mt-6 grid grid-cols-[80px_1fr] gap-3 text-[13px]">
               <dt>Type</dt>
               <dd className="font-mono text-zinc-900">
-                {selectedNode.nodeType}
+                {selectedNode.node.nodeType}
               </dd>
               <dt>Value</dt>
-              <dd className="font-mono text-zinc-900">{selectedNode.value}</dd>
+              <dd className="font-mono text-zinc-900">
+                {selectedNode.node.value}
+              </dd>
               <dt>Size</dt>
-              <dd className="font-mono text-zinc-900">{selectedNode.size}</dd>
+              <dd className="font-mono text-zinc-900">
+                {selectedNode.node.size}
+              </dd>
             </dl>
 
             <div className="mt-6 border-t border-zinc-400/30 pt-4">
