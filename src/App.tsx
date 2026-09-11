@@ -9,7 +9,7 @@ type NbtNodeBase = {
   id: string;
   name: string;
   value: string;
-  sizeBytes: string;
+  sizeBytes: number;
 };
 
 type NbtContainerNode = NbtNodeBase & {
@@ -36,21 +36,21 @@ const nbtNode: NbtNode = {
   name: "Data",
   nodeType: "Compound",
   value: "18 children",
-  sizeBytes: "2,100,000",
+  sizeBytes: 2.1 * 1024 * 1024, // 2.1 MB
   children: [
     {
       id: crypto.randomUUID(),
       name: "Player",
       nodeType: "Compound",
       value: "42 children",
-      sizeBytes: "768,000",
+      sizeBytes: 768 * 1024, // 768 KB
       children: [
         {
           id: crypto.randomUUID(),
           name: "Pos",
           nodeType: "List",
           value: "[3 doubles]",
-          sizeBytes: "24,000",
+          sizeBytes: 24,
           children: [],
         },
         {
@@ -58,7 +58,7 @@ const nbtNode: NbtNode = {
           name: "Inventory",
           nodeType: "List",
           value: "36 compounds",
-          sizeBytes: "512,000",
+          sizeBytes: 512 * 1024, // 512 KB
           children: [],
         },
         {
@@ -66,7 +66,7 @@ const nbtNode: NbtNode = {
           name: "Health",
           nodeType: "Float",
           value: "20.0",
-          sizeBytes: "4,000",
+          sizeBytes: 4,
         },
       ],
     },
@@ -75,7 +75,7 @@ const nbtNode: NbtNode = {
       name: "WorldGenSettings",
       nodeType: "Compound",
       value: "7 children",
-      sizeBytes: "1,200,000",
+      sizeBytes: 1.2 * 1024 * 1024, // 1.2 MB
       children: [],
     },
     {
@@ -83,14 +83,14 @@ const nbtNode: NbtNode = {
       name: "LevelName",
       nodeType: "String",
       value: "New World",
-      sizeBytes: "11,000",
+      sizeBytes: 11,
     },
     {
       id: crypto.randomUUID(),
       name: "GameType",
       nodeType: "Int",
       value: "1",
-      sizeBytes: "4,000",
+      sizeBytes: 4,
     },
   ],
 };
@@ -132,20 +132,21 @@ function getNodeDisplayValue(node: NbtNode) {
   return isContainer(node) ? `${node.children.length} children` : node.value;
 }
 
+const sizeFormatter = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 1,
+});
+
 function getNodeSize(node: NbtNode) {
-  const BYTES_IN_KB = 1024;
-  const BYTES_IN_MB = BYTES_IN_KB * 1024;
+  const KB = 1024;
+  const MB = KB * 1024;
 
-  const size = parseInt(node.sizeBytes.replace(/,/g, ""), 10);
-  const formatter = new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 1,
-  });
+  const { sizeBytes } = node;
 
-  return size < BYTES_IN_KB
-    ? `${formatter.format(size)} B`
-    : size < BYTES_IN_MB
-      ? `${formatter.format(size / BYTES_IN_KB)} KB`
-      : `${formatter.format(size / BYTES_IN_MB)} MB`;
+  return sizeBytes < KB
+    ? `${sizeFormatter.format(sizeBytes)} B`
+    : sizeBytes < MB
+      ? `${sizeFormatter.format(sizeBytes / KB)} KB`
+      : `${sizeFormatter.format(sizeBytes / MB)} MB`;
 }
 
 function App() {
@@ -179,7 +180,7 @@ function App() {
       <header className="flex justify-between items-center p-4 border-b border-zinc-300">
         <div className="flex items-center gap-4">
           <h1 className="font-medium text-zinc-900">NBT Lens</h1>
-          <span>level.dat · 2.4 MB</span>
+          <span>level.dat · {getNodeSize(nbtNode)}</span>
         </div>
 
         <button
