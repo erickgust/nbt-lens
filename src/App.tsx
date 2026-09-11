@@ -9,7 +9,7 @@ type NbtNodeBase = {
   id: string;
   name: string;
   value: string;
-  size: string;
+  sizeBytes: string;
 };
 
 type NbtContainerNode = NbtNodeBase & {
@@ -36,21 +36,21 @@ const nbtNode: NbtNode = {
   name: "Data",
   nodeType: "Compound",
   value: "18 children",
-  size: "2.1 MB",
+  sizeBytes: "2,100,000",
   children: [
     {
       id: crypto.randomUUID(),
       name: "Player",
       nodeType: "Compound",
       value: "42 children",
-      size: "768 KB",
+      sizeBytes: "768,000",
       children: [
         {
           id: crypto.randomUUID(),
           name: "Pos",
           nodeType: "List",
           value: "[3 doubles]",
-          size: "24 B",
+          sizeBytes: "24,000",
           children: [],
         },
         {
@@ -58,7 +58,7 @@ const nbtNode: NbtNode = {
           name: "Inventory",
           nodeType: "List",
           value: "36 compounds",
-          size: "512 KB",
+          sizeBytes: "512,000",
           children: [],
         },
         {
@@ -66,7 +66,7 @@ const nbtNode: NbtNode = {
           name: "Health",
           nodeType: "Float",
           value: "20.0",
-          size: "4 B",
+          sizeBytes: "4,000",
         },
       ],
     },
@@ -75,7 +75,7 @@ const nbtNode: NbtNode = {
       name: "WorldGenSettings",
       nodeType: "Compound",
       value: "7 children",
-      size: "1.2 MB",
+      sizeBytes: "1,200,000",
       children: [],
     },
     {
@@ -83,14 +83,14 @@ const nbtNode: NbtNode = {
       name: "LevelName",
       nodeType: "String",
       value: "New World",
-      size: "11 B",
+      sizeBytes: "11,000",
     },
     {
       id: crypto.randomUUID(),
       name: "GameType",
       nodeType: "Int",
       value: "1",
-      size: "4 B",
+      sizeBytes: "4,000",
     },
   ],
 };
@@ -128,8 +128,24 @@ function getVisibleNodes(
   ];
 }
 
-function getNodeDisplayValue(node: NbtNode): string {
+function getNodeDisplayValue(node: NbtNode) {
   return isContainer(node) ? `${node.children.length} children` : node.value;
+}
+
+function getNodeSize(node: NbtNode) {
+  const BYTES_IN_KB = 1024;
+  const BYTES_IN_MB = BYTES_IN_KB * 1024;
+
+  const size = parseInt(node.sizeBytes.replace(/,/g, ""), 10);
+  const formatter = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 1,
+  });
+
+  return size < BYTES_IN_KB
+    ? `${formatter.format(size)} B`
+    : size < BYTES_IN_MB
+      ? `${formatter.format(size / BYTES_IN_KB)} KB`
+      : `${formatter.format(size / BYTES_IN_MB)} MB`;
 }
 
 function App() {
@@ -255,11 +271,11 @@ function App() {
               </dd>
               <dt>Value</dt>
               <dd className="font-mono text-zinc-900">
-                {selectedNode.node.value}
+                {getNodeDisplayValue(selectedNode.node)}
               </dd>
               <dt>Size</dt>
               <dd className="font-mono text-zinc-900">
-                {selectedNode.node.size}
+                {getNodeSize(selectedNode.node)}
               </dd>
             </dl>
 
