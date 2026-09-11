@@ -128,6 +128,10 @@ function getVisibleNodes(
   ];
 }
 
+function getNodeDisplayValue(node: NbtNode): string {
+  return isContainer(node) ? `${node.children.length} children` : node.value;
+}
+
 function App() {
   const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode>({
     node: nbtNode,
@@ -212,7 +216,7 @@ function App() {
                   <NodeButton
                     name={row.node.name}
                     nodeType={row.node.nodeType}
-                    value={row.node.value}
+                    value={getNodeDisplayValue(row.node)}
                     depth={row.depth}
                     expanded={row.expanded}
                     onClick={() => {
