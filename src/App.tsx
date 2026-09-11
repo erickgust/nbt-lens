@@ -8,7 +8,6 @@ type NodeTypeWithChildren = "Compound" | "List";
 type NbtNodeBase = {
   id: string;
   name: string;
-  value: string;
   sizeBytes: number;
 };
 
@@ -19,6 +18,7 @@ type NbtContainerNode = NbtNodeBase & {
 
 type NbtValueNode = NbtNodeBase & {
   nodeType: NodeTypeWithoutChildren;
+  value: string;
   children?: never;
 };
 
@@ -35,21 +35,18 @@ const nbtNode: NbtNode = {
   id: crypto.randomUUID(),
   name: "Data",
   nodeType: "Compound",
-  value: "18 children",
   sizeBytes: 2.1 * 1024 * 1024, // 2.1 MB
   children: [
     {
       id: crypto.randomUUID(),
       name: "Player",
       nodeType: "Compound",
-      value: "42 children",
       sizeBytes: 768 * 1024, // 768 KB
       children: [
         {
           id: crypto.randomUUID(),
           name: "Pos",
           nodeType: "List",
-          value: "[3 doubles]",
           sizeBytes: 24,
           children: [],
         },
@@ -57,7 +54,6 @@ const nbtNode: NbtNode = {
           id: crypto.randomUUID(),
           name: "Inventory",
           nodeType: "List",
-          value: "36 compounds",
           sizeBytes: 512 * 1024, // 512 KB
           children: [],
         },
@@ -74,7 +70,6 @@ const nbtNode: NbtNode = {
       id: crypto.randomUUID(),
       name: "WorldGenSettings",
       nodeType: "Compound",
-      value: "7 children",
       sizeBytes: 1.2 * 1024 * 1024, // 1.2 MB
       children: [],
     },
