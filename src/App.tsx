@@ -1,6 +1,6 @@
 import { FileUp, SearchIcon } from "lucide-react";
 import NodeButton from "./components/NodeButton";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type NodeTypeWithoutChildren = "Float" | "String" | "Int";
 type NodeTypeWithChildren = "Compound" | "List";
@@ -131,11 +131,9 @@ const sizeFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
-function getNodeSize(node: NbtNode) {
+function formatSize(sizeBytes: number) {
   const KB = 1024;
   const MB = KB * 1024;
-
-  const { sizeBytes } = node;
 
   return sizeBytes < KB
     ? `${sizeFormatter.format(sizeBytes)} B`
@@ -152,9 +150,13 @@ function App() {
     expanded: true,
   });
 
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
   const [expandedIds, setExpandedIds] = useState(
     () => new Set<string>([nbtNode.id]),
   );
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const visibleNodes = getVisibleNodes(nbtNode, expandedIds);
 
@@ -175,16 +177,36 @@ function App() {
       <header className="flex justify-between items-center p-4 border-b border-zinc-300">
         <div className="flex items-center gap-4">
           <h1 className="font-medium text-zinc-900">NBT Lens</h1>
-          <span>level.dat · {getNodeSize(nbtNode)}</span>
+          {selectedFile && (
+            <span>
+              {selectedFile.name} · {formatSize(selectedFile.size)}
+            </span>
+          )}
         </div>
 
         <button
           type="button"
+          onClick={() => fileInputRef.current?.click()}
           className="text-zinc-900 bg-zinc-50 rounded-lg py-2 px-4 border border-zinc-300 hover:bg-zinc-100"
         >
           <FileUp className="size-4 inline-block mr-2" aria-hidden="true" />
           Open file
         </button>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          id="open-file"
+          className="hidden"
+          accept=".nbt,.dat"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+
+            if (!file) return;
+
+            setSelectedFile(file);
+          }}
+        />
       </header>
 
       <div className="flex-1 flex">
@@ -218,8 +240,12 @@ function App() {
 
           <div>
             <div className="flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
-              <span>2,841 nodes</span>
-              <span>Parsed locally in 42 ms</span>
+              <span>Sample nodes</span>
+              <span>
+                {selectedFile
+                  ? "File selected—not parsed yet"
+                  : "Using mock data"}
+              </span>
             </div>
 
             <ul aria-labelledby="nodes-heading">
@@ -271,7 +297,7 @@ function App() {
               </dd>
               <dt>Size</dt>
               <dd className="font-mono text-zinc-900">
-                {getNodeSize(selectedNode.node)}
+                {formatSize(selectedNode.node.sizeBytes)}
               </dd>
             </dl>
 
