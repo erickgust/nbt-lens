@@ -142,6 +142,12 @@ function formatSize(sizeBytes: number) {
       : `${sizeFormatter.format(sizeBytes / MB)} MB`;
 }
 
+type FileReadState =
+  | { status: "idle" }
+  | { status: "reading"; file: File }
+  | { status: "success"; file: File; buffer: ArrayBuffer }
+  | { status: "error"; file: File; message: string };
+
 function App() {
   const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode>({
     node: nbtNode,
@@ -149,8 +155,9 @@ function App() {
     path: `root.${nbtNode.name}`,
     expanded: true,
   });
-
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileReadState, setFileReadState] = useState<FileReadState>({
+    status: "idle",
+  });
 
   const [expandedIds, setExpandedIds] = useState(
     () => new Set<string>([nbtNode.id]),
@@ -172,16 +179,51 @@ function App() {
     });
   }
 
+  async function readFile(file: File) {
+    try {
+      setFileReadState({ status: "reading", file });
+      const buffer = await file.arrayBuffer();
+
+      if (buffer.byteLength !== file.size) {
+        throw new Error(
+          `File read incomplete: expected ${file.size} bytes, got ${buffer.byteLength} bytes`,
+        );
+      }
+
+      setFileReadState({
+        status: "success",
+        file,
+        buffer,
+      });
+    } catch {
+      setFileReadState({
+        status: "error",
+        file,
+        message: "Failed to read file. Please try again.",
+      });
+    }
+  }
+
   return (
     <div className="text-sm text-zinc-600 flex flex-col flex-1">
       <header className="flex justify-between items-center p-4 border-b border-zinc-300">
         <div className="flex items-center gap-4">
           <h1 className="font-medium text-zinc-900">NBT Lens</h1>
-          {selectedFile && (
-            <span>
-              {selectedFile.name} · {formatSize(selectedFile.size)}
-            </span>
-          )}
+          <span>
+            {fileReadState.status === "idle" && "No file selected"}
+            {fileReadState.status === "reading" && "Reading…"}
+            {fileReadState.status === "success" && (
+              <>
+                {fileReadState.file.name} ·{" "}
+                {formatSize(fileReadState.buffer.byteLength)}
+              </>
+            )}
+            {fileReadState.status === "error" && (
+              <span className="text-red-400">
+                Error reading file: {fileReadState.message}
+              </span>
+            )}
+          </span>
         </div>
 
         <button
@@ -200,11 +242,13 @@ function App() {
           className="hidden"
           accept=".nbt,.dat"
           onChange={(e) => {
-            const file = e.target.files?.[0];
+            const file = e.currentTarget.files?.[0];
 
             if (!file) return;
 
-            setSelectedFile(file);
+            readFile(file);
+
+            e.currentTarget.value = "";
           }}
         />
       </header>
@@ -242,9 +286,12 @@ function App() {
             <div className="flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
               <span>Sample nodes</span>
               <span>
-                {selectedFile
-                  ? "File selected—not parsed yet"
-                  : "Using mock data"}
+                {fileReadState.status === "idle" && "Using mock data"}
+                {fileReadState.status === "reading" && "Reading…"}
+                {fileReadState.status === "success" &&
+                  "File read successfully (not parsed yet)"}
+                {fileReadState.status === "error" &&
+                  "Error reading file (using mock data)"}
               </span>
             </div>
 
