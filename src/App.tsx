@@ -164,6 +164,7 @@ function App() {
   );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileReadIdRef = useRef(0);
 
   const visibleNodes = getVisibleNodes(nbtNode, expandedIds);
 
@@ -180,9 +181,13 @@ function App() {
   }
 
   async function readFile(file: File) {
+    const readId = ++fileReadIdRef.current;
+
     try {
       setFileReadState({ status: "reading", file });
       const buffer = await file.arrayBuffer();
+
+      if (readId !== fileReadIdRef.current) return;
 
       if (buffer.byteLength !== file.size) {
         throw new Error(
@@ -196,6 +201,8 @@ function App() {
         buffer,
       });
     } catch {
+      if (readId !== fileReadIdRef.current) return;
+
       setFileReadState({
         status: "error",
         file,
