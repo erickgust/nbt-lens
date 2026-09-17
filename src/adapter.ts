@@ -1,0 +1,86 @@
+import { Float32, Int8, Int16, Int32, read, type NBTData } from "nbtify";
+import type { NbtNode } from "./types/nbt";
+
+export async function parseNbtFile(buffer: ArrayBuffer): Promise<NbtNode> {
+  const rawNbt = await read(buffer);
+
+  return normalizeNbt(rawNbt);
+}
+
+function normalizeNbt(nbt: NBTData): NbtNode {
+  return normalizeTag(nbt.rootName || "root", nbt.data);
+}
+
+function normalizeTag(name: string, value: unknown): NbtNode {
+  const base = {
+    id: crypto.randomUUID(),
+    name,
+    sizeBytes: null,
+  };
+
+  if (
+    value instanceof Int8 ||
+    value instanceof Int16 ||
+    value instanceof Int32 ||
+    value instanceof Float32
+  ) {
+    const nodeType =
+      value instanceof Int8
+        ? "Byte"
+        : value instanceof Int16
+          ? "Short"
+          : value instanceof Int32
+            ? "Int"
+            : "Float";
+
+    return { ...base, nodeType, value: value.valueOf() };
+  }
+
+  if (typeof value === "number") {
+    return { ...base, nodeType: "Double", value };
+  }
+
+  if (typeof value === "bigint") {
+    return { ...base, nodeType: "Long", value };
+  }
+
+  if (typeof value === "boolean") {
+    return { ...base, nodeType: "Byte", value: Number(value) };
+  }
+
+  if (typeof value === "string") {
+    return { ...base, nodeType: "String", value };
+  }
+
+  if (value instanceof Int8Array) {
+    return { ...base, nodeType: "ByteArray", value };
+  }
+
+  if (value instanceof Int32Array) {
+    return { ...base, nodeType: "IntArray", value };
+  }
+
+  if (value instanceof BigInt64Array) {
+    return { ...base, nodeType: "LongArray", value };
+  }
+
+  if (Array.isArray(value)) {
+    return {
+      ...base,
+      nodeType: "List",
+      children: value.map((entry, index) => normalizeTag(`[${index}]`, entry)),
+    };
+  }
+
+  if (value !== null && typeof value === "object") {
+    return {
+      ...base,
+      nodeType: "Compound",
+      children: Object.entries(value).map(([key, entry]) =>
+        normalizeTag(key, entry),
+      ),
+    };
+  }
+
+  throw new TypeError(`Unsupported NBT value for tag "${name}"`);
+}
