@@ -1,35 +1,9 @@
 import { FileUp, SearchIcon } from "lucide-react";
 import NodeButton from "./components/NodeButton";
 import { useRef, useState } from "react";
-
-type NodeTypeWithoutChildren = "Float" | "String" | "Int";
-type NodeTypeWithChildren = "Compound" | "List";
-
-type NbtNodeBase = {
-  id: string;
-  name: string;
-  sizeBytes: number;
-};
-
-type NbtContainerNode = NbtNodeBase & {
-  nodeType: NodeTypeWithChildren;
-  children: NbtNode[];
-};
-
-type NbtValueNode = NbtNodeBase & {
-  nodeType: NodeTypeWithoutChildren;
-  value: string;
-  children?: never;
-};
-
-type NbtNode = NbtContainerNode | NbtValueNode;
-
-type FlattenedNbtNode = {
-  node: NbtNode;
-  depth: number;
-  path: string;
-  expanded?: boolean;
-};
+import { parseNbtFile } from "./adapter";
+import type { FlattenedNbtNode, NbtNode } from "./types/nbt";
+import { isContainer } from "./utils/isContainer";
 
 const nbtNode: NbtNode = {
   id: crypto.randomUUID(),
@@ -61,7 +35,7 @@ const nbtNode: NbtNode = {
           id: crypto.randomUUID(),
           name: "Health",
           nodeType: "Float",
-          value: "20.0",
+          value: 20.0,
           sizeBytes: 4,
         },
       ],
@@ -84,15 +58,11 @@ const nbtNode: NbtNode = {
       id: crypto.randomUUID(),
       name: "GameType",
       nodeType: "Int",
-      value: "1",
+      value: 1,
       sizeBytes: 4,
     },
   ],
 };
-
-function isContainer(node: NbtNode): node is NbtContainerNode {
-  return node.nodeType === "Compound" || node.nodeType === "List";
-}
 
 function getVisibleNodes(
   node: NbtNode,
@@ -123,15 +93,27 @@ function getVisibleNodes(
   ];
 }
 
-function getNodeDisplayValue(node: NbtNode) {
-  return isContainer(node) ? `${node.children.length} children` : node.value;
+function getNodeDisplayValue(node: NbtNode): string {
+  if (isContainer(node)) {
+    return `${node.children.length} children`;
+  }
+
+  if (ArrayBuffer.isView(node.value)) {
+    return `${node.value.length} values`;
+  }
+
+  return String(node.value);
 }
 
 const sizeFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
-function formatSize(sizeBytes: number) {
+function formatSize(sizeBytes: number | null) {
+  if (sizeBytes === null) {
+    return "-";
+  }
+
   const KB = 1024;
   const MB = KB * 1024;
 
@@ -195,6 +177,9 @@ function App() {
         );
       }
 
+      const nbt = await parseNbtFile(buffer);
+      console.log(nbt);
+
       setFileReadState({
         status: "success",
         file,
@@ -206,7 +191,7 @@ function App() {
       setFileReadState({
         status: "error",
         file,
-        message: "Failed to read file. Please try again.",
+        message: "Failed to read or parse the file. Please try again.",
       });
     }
   }
