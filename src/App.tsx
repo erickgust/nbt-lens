@@ -105,7 +105,7 @@ function getNodeDisplayValue(node: NbtNode): string {
   return String(node.value);
 }
 
-const sizeFormatter = new Intl.NumberFormat("en-US", {
+const numberFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
@@ -118,16 +118,22 @@ function formatSize(sizeBytes: number | null) {
   const MB = KB * 1024;
 
   return sizeBytes < KB
-    ? `${sizeFormatter.format(sizeBytes)} B`
+    ? `${numberFormatter.format(sizeBytes)} B`
     : sizeBytes < MB
-      ? `${sizeFormatter.format(sizeBytes / KB)} KB`
-      : `${sizeFormatter.format(sizeBytes / MB)} MB`;
+      ? `${numberFormatter.format(sizeBytes / KB)} KB`
+      : `${numberFormatter.format(sizeBytes / MB)} MB`;
 }
 
 type NbtFileState =
   | { status: "idle"; root: NbtNode }
   | { status: "reading"; file: File; root: NbtNode }
-  | { status: "success"; file: File; buffer: ArrayBuffer; root: NbtNode }
+  | {
+      status: "success";
+      file: File;
+      buffer: ArrayBuffer;
+      root: NbtNode;
+      parseDurationMs: number;
+    }
   | { status: "error"; file: File; message: string; root: NbtNode };
 
 function App() {
@@ -182,7 +188,9 @@ function App() {
         );
       }
 
+      const t0 = performance.now();
       const root = await parseNbtFile(buffer);
+      const t1 = performance.now();
 
       if (readId !== fileReadIdRef.current) return;
       const nextExpandedIds = new Set([root.id]);
@@ -193,6 +201,7 @@ function App() {
         file,
         buffer,
         root,
+        parseDurationMs: t1 - t0,
       });
 
       setSelectedNode(rootRow);
@@ -295,7 +304,7 @@ function App() {
                 {nbtFileState.status === "idle" && "Using mock data"}
                 {nbtFileState.status === "reading" && "Reading…"}
                 {nbtFileState.status === "success" &&
-                  "File read successfully (not parsed yet)"}
+                  `${numberFormatter.format(nbtFileState.parseDurationMs)} ms`}
                 {nbtFileState.status === "error" &&
                   "Error reading file (using mock data)"}
               </span>
