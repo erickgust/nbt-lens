@@ -1,9 +1,10 @@
 import { FileUp, SearchIcon } from "lucide-react";
 import NodeButton from "./components/NodeButton";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { parseNbtFile } from "./adapter";
 import type { FlattenedNbtNode, NbtNode } from "./types/nbt";
 import { isContainer } from "./utils/isContainer";
+import { countNodes } from "./utils/countNodes";
 
 const nbtNode: NbtNode = {
   id: crypto.randomUUID(),
@@ -150,6 +151,11 @@ function App() {
 
   const [expandedIds, setExpandedIds] = useState(
     () => new Set<string>([nbtNode.id]),
+  );
+
+  const nodeCount = useMemo(
+    () => countNodes(nbtFileState.root),
+    [nbtFileState.root],
   );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -299,14 +305,15 @@ function App() {
 
           <div>
             <div className="flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
-              <span>Sample nodes</span>
+              <span>{numberFormatter.format(nodeCount)} nodes</span>
               <span>
                 {nbtFileState.status === "idle" && "Using mock data"}
-                {nbtFileState.status === "reading" && "Reading…"}
+                {nbtFileState.status === "reading" && "Loading and parsing…"}
                 {nbtFileState.status === "success" &&
-                  `${numberFormatter.format(nbtFileState.parseDurationMs)} ms`}
-                {nbtFileState.status === "error" &&
-                  "Error reading file (using mock data)"}
+                  `Parsed locally in ${numberFormatter.format(
+                    nbtFileState.parseDurationMs,
+                  )} ms`}
+                {nbtFileState.status === "error" && nbtFileState.message}
               </span>
             </div>
 
