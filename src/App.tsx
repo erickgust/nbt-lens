@@ -124,11 +124,11 @@ function formatSize(sizeBytes: number | null) {
       : `${sizeFormatter.format(sizeBytes / MB)} MB`;
 }
 
-type FileReadState =
-  | { status: "idle" }
-  | { status: "reading"; file: File }
-  | { status: "success"; file: File; buffer: ArrayBuffer }
-  | { status: "error"; file: File; message: string };
+type NbtFileState =
+  | { status: "idle"; root: NbtNode }
+  | { status: "reading"; file: File; root: NbtNode }
+  | { status: "success"; file: File; buffer: ArrayBuffer; root: NbtNode }
+  | { status: "error"; file: File; message: string; root: NbtNode };
 
 function App() {
   const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode>({
@@ -137,8 +137,9 @@ function App() {
     path: `root.${nbtNode.name}`,
     expanded: true,
   });
-  const [fileReadState, setFileReadState] = useState<FileReadState>({
+  const [nbtFileState, setNbtFileState] = useState<NbtFileState>({
     status: "idle",
+    root: nbtNode,
   });
 
   const [expandedIds, setExpandedIds] = useState(
@@ -148,7 +149,7 @@ function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileReadIdRef = useRef(0);
 
-  const visibleNodes = getVisibleNodes(nbtNode, expandedIds);
+  const visibleNodes = getVisibleNodes(nbtFileState.root, expandedIds);
 
   function onToggleNode(nodeId: string) {
     setExpandedIds((prev) => {
@@ -166,7 +167,11 @@ function App() {
     const readId = ++fileReadIdRef.current;
 
     try {
-      setFileReadState({ status: "reading", file });
+      setNbtFileState((current) => ({
+        status: "reading",
+        file,
+        root: current.root,
+      }));
       const buffer = await file.arrayBuffer();
 
       if (readId !== fileReadIdRef.current) return;
@@ -177,22 +182,31 @@ function App() {
         );
       }
 
-      const nbt = await parseNbtFile(buffer);
-      console.log(nbt);
+      const root = await parseNbtFile(buffer);
 
-      setFileReadState({
+      if (readId !== fileReadIdRef.current) return;
+      const nextExpandedIds = new Set([root.id]);
+      const [rootRow] = getVisibleNodes(root, nextExpandedIds);
+
+      setNbtFileState({
         status: "success",
         file,
         buffer,
+        root,
       });
+
+      setSelectedNode(rootRow);
+
+      setExpandedIds(nextExpandedIds);
     } catch {
       if (readId !== fileReadIdRef.current) return;
 
-      setFileReadState({
+      setNbtFileState((current) => ({
         status: "error",
         file,
-        message: "Failed to read or parse the file. Please try again.",
-      });
+        message: "Failed to read or parse the file.",
+        root: current.root,
+      }));
     }
   }
 
@@ -202,17 +216,17 @@ function App() {
         <div className="flex items-center gap-4">
           <h1 className="font-medium text-zinc-900">NBT Lens</h1>
           <span>
-            {fileReadState.status === "idle" && "No file selected"}
-            {fileReadState.status === "reading" && "Reading…"}
-            {fileReadState.status === "success" && (
+            {nbtFileState.status === "idle" && "No file selected"}
+            {nbtFileState.status === "reading" && "Reading…"}
+            {nbtFileState.status === "success" && (
               <>
-                {fileReadState.file.name} ·{" "}
-                {formatSize(fileReadState.buffer.byteLength)}
+                {nbtFileState.file.name} ·{" "}
+                {formatSize(nbtFileState.buffer.byteLength)}
               </>
             )}
-            {fileReadState.status === "error" && (
+            {nbtFileState.status === "error" && (
               <span className="text-red-400">
-                Error reading file: {fileReadState.message}
+                Error reading file: {nbtFileState.message}
               </span>
             )}
           </span>
@@ -278,11 +292,11 @@ function App() {
             <div className="flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
               <span>Sample nodes</span>
               <span>
-                {fileReadState.status === "idle" && "Using mock data"}
-                {fileReadState.status === "reading" && "Reading…"}
-                {fileReadState.status === "success" &&
+                {nbtFileState.status === "idle" && "Using mock data"}
+                {nbtFileState.status === "reading" && "Reading…"}
+                {nbtFileState.status === "success" &&
                   "File read successfully (not parsed yet)"}
-                {fileReadState.status === "error" &&
+                {nbtFileState.status === "error" &&
                   "Error reading file (using mock data)"}
               </span>
             </div>

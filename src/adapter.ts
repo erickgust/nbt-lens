@@ -8,7 +8,7 @@ export async function parseNbtFile(buffer: ArrayBuffer): Promise<NbtNode> {
 }
 
 function normalizeNbt(nbt: NBTData): NbtNode {
-  return normalizeTag(nbt.rootName || "root", nbt.data);
+  return normalizeTag(nbt.rootName || "(root)", nbt.data);
 }
 
 function normalizeTag(name: string, value: unknown): NbtNode {
