@@ -370,7 +370,7 @@ function App() {
               </dd>
             </dl>
 
-            <div className="mt-6 border-t border-zinc-400/30 pt-4">
+            {/* <div className="mt-6 border-t border-zinc-400/30 pt-4">
               <h3 className="text-[13px] font-medium text-zinc-900">
                 Relative size
               </h3>
@@ -412,7 +412,7 @@ function App() {
                   </output>
                 </div>
               </div>
-            </div>
+            </div> */}
           </aside>
         )}
       </div>
