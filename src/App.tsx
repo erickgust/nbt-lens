@@ -65,6 +65,40 @@ const nbtNode: NbtNode = {
   ],
 };
 
+function flattenNodes(
+  node: NbtNode,
+  depth = 0,
+  parentPath = "root",
+): FlattenedNbtNode[] {
+  const path = `${parentPath}.${node.name}`;
+  const row: FlattenedNbtNode = { depth, path, node };
+
+  if (!isContainer(node)) {
+    return [row];
+  }
+
+  return [
+    row,
+    ...node.children.flatMap((child) => flattenNodes(child, depth + 1, path)),
+  ];
+}
+
+function matchesSearch(row: FlattenedNbtNode, query: string): boolean {
+  const path = row.path.toLowerCase();
+  const name = row.node.name.toLowerCase();
+
+  if (path.includes(query) || name.includes(query)) return true;
+
+  const arrayTypes = ["ByteArray", "IntArray", "LongArray"];
+
+  if (arrayTypes.includes(row.node.nodeType)) return false;
+  if (isContainer(row.node)) return false;
+
+  const value = String(row.node.value).toLowerCase();
+
+  return value.includes(query);
+}
+
 function getVisibleNodes(
   node: NbtNode,
   expandedIds: Set<string>,
@@ -148,20 +182,54 @@ function App() {
     status: "idle",
     root: nbtNode,
   });
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [expandedIds, setExpandedIds] = useState(
     () => new Set<string>([nbtNode.id]),
   );
 
-  const nodeCount = useMemo(
-    () => countNodes(nbtFileState.root),
+  const formattedNodeCount = useMemo(
+    () => numberFormatter.format(countNodes(nbtFileState.root)),
     [nbtFileState.root],
   );
 
+  const visibleNodes = useMemo(
+    () => getVisibleNodes(nbtFileState.root, expandedIds),
+    [nbtFileState.root, expandedIds],
+  );
+
+  const allNodes = useMemo(
+    () => flattenNodes(nbtFileState.root),
+    [nbtFileState.root],
+  );
+
+  const filteredNodes = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
+    if (!query) return visibleNodes;
+
+    const matchingRows = allNodes.filter((row) => matchesSearch(row, query));
+    const shownAncestors: FlattenedNbtNode[] = [];
+
+    return matchingRows.map((row) => {
+      while (
+        shownAncestors.length > 0 &&
+        (shownAncestors[shownAncestors.length - 1].depth >= row.depth ||
+          !row.path.startsWith(
+            `${shownAncestors[shownAncestors.length - 1].path}.`,
+          ))
+      ) {
+        shownAncestors.pop();
+      }
+
+      const displayRow = { ...row, depth: shownAncestors.length };
+      shownAncestors.push(row);
+      return displayRow;
+    });
+  }, [allNodes, searchQuery, visibleNodes]);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileReadIdRef = useRef(0);
-
-  const visibleNodes = getVisibleNodes(nbtFileState.root, expandedIds);
 
   function onToggleNode(nodeId: string) {
     setExpandedIds((prev) => {
@@ -225,6 +293,12 @@ function App() {
     }
   }
 
+  const isSearching = searchQuery.trim().length > 0;
+  const nodeCountMessage = isSearching
+    ? filteredNodes.length > 0
+      ? `${filteredNodes.length} ${filteredNodes.length === 1 ? "match" : "matches"} · ${formattedNodeCount} total nodes`
+      : "No matching nodes"
+    : `${formattedNodeCount} nodes`;
   return (
     <div className="text-sm text-zinc-600 flex flex-col flex-1">
       <header className="flex justify-between items-center p-4 border-b border-zinc-300">
@@ -292,6 +366,8 @@ function App() {
               Search nodes
             </label>
             <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.currentTarget.value)}
               type="text"
               id="search"
               placeholder="Search keys, values, or paths…"
@@ -305,7 +381,7 @@ function App() {
 
           <div>
             <div className="flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
-              <span>{numberFormatter.format(nodeCount)} nodes</span>
+              <span>{nodeCountMessage}</span>
               <span>
                 {nbtFileState.status === "idle" && "Using mock data"}
                 {nbtFileState.status === "reading" && "Loading and parsing…"}
@@ -318,7 +394,7 @@ function App() {
             </div>
 
             <ul aria-labelledby="nodes-heading">
-              {visibleNodes.map((row) => (
+              {filteredNodes.map((row) => (
                 <li key={row.node.id}>
                   <NodeButton
                     name={row.node.name}
