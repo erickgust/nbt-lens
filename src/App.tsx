@@ -401,6 +401,7 @@ function App() {
                     nodeType={row.node.nodeType}
                     value={getNodeDisplayValue(row.node)}
                     depth={row.depth}
+                    isSelected={row.node.id === selectedNode.node.id}
                     expanded={row.expanded}
                     onClick={() => {
                       setSelectedNode(row);

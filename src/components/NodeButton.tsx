@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import clsx from "clsx";
 import type { ComponentPropsWithoutRef, CSSProperties } from "react";
 
 type NodeButtonProps = Omit<
@@ -9,6 +10,7 @@ type NodeButtonProps = Omit<
   nodeType: string;
   value: string;
   depth: number;
+  isSelected: boolean;
   expanded?: boolean;
 };
 
@@ -17,6 +19,7 @@ function NodeButton({
   nodeType,
   value,
   depth,
+  isSelected,
   expanded,
   ...buttonProps
 }: NodeButtonProps) {
@@ -24,14 +27,18 @@ function NodeButton({
     <button
       {...buttonProps}
       type="button"
-      className="grid w-full grid-cols-[minmax(0,1fr)_90px_110px] text-start h-10 items-center px-2 gap-2 border-b border-zinc-300 hover:bg-zinc-100 pl-[calc(0.5rem+var(--depth)*1rem)]"
+      aria-current={isSelected ? "true" : undefined}
+      className={clsx(
+        "grid w-full grid-cols-[minmax(0,1fr)_90px_110px] text-start h-10 items-center px-2 gap-2 border-b border-zinc-300 pl-[calc(0.5rem+var(--depth)*1rem)]",
+        isSelected ? "bg-gray-100 hover:bg-gray-100" : "hover:bg-zinc-100",
+      )}
       style={{ "--depth": depth } as CSSProperties}
     >
       <span className="text-zinc-900 font-medium mt-0.5 grid grid-cols-[1rem_1fr] gap-2 items-center">
         {expanded !== undefined && (
           <ChevronDown
             aria-hidden="true"
-            className={`size-4 inline-block${expanded ? "" : " -rotate-90"}`}
+            className={clsx("size-4 inline-block", !expanded && "-rotate-90")}
           />
         )}
         <span className="col-start-2">{name}</span>
