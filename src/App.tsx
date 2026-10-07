@@ -351,7 +351,7 @@ function App() {
       <div className="flex-1 flex">
         <main
           aria-labelledby="nodes-heading"
-          className="flex-4 border-r border-zinc-300 p-4"
+          className="min-w-0 flex-4 border-r border-zinc-300 p-4"
         >
           <h2 id="nodes-heading" className="sr-only">
             NBT nodes
@@ -420,25 +420,25 @@ function App() {
         {selectedNode && (
           <aside
             aria-labelledby="details-heading"
-            className="flex-3 p-5 bg-zinc-300/50"
+            className="min-w-0 flex-3 p-5 bg-zinc-300/50"
           >
             <h2
               id="details-heading"
-              className="font-medium mb-1 text-base text-zinc-900"
+              className="font-medium mb-1 text-base text-zinc-900 [overflow-wrap:anywhere]"
             >
               {selectedNode.node.name}
             </h2>
-            <p className="text-zinc-600 text-xs font-mono">
+            <p className="text-zinc-600 text-xs font-mono [overflow-wrap:anywhere]">
               {selectedNode.path}
             </p>
 
-            <dl className="mt-6 grid grid-cols-[80px_1fr] gap-3 text-[13px]">
+            <dl className="mt-6 grid grid-cols-[80px_minmax(0,1fr)] gap-3 text-[13px]">
               <dt>Type</dt>
               <dd className="font-mono text-zinc-900">
                 {selectedNode.node.nodeType}
               </dd>
               <dt>Value</dt>
-              <dd className="font-mono text-zinc-900">
+              <dd className="font-mono text-zinc-900 whitespace-pre-wrap [overflow-wrap:anywhere]">
                 {getNodeDisplayValue(selectedNode.node)}
               </dd>
               <dt>Size</dt>

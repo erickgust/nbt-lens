@@ -34,17 +34,21 @@ function NodeButton({
       )}
       style={{ "--depth": depth } as CSSProperties}
     >
-      <span className="text-zinc-900 font-medium mt-0.5 grid grid-cols-[1rem_1fr] gap-2 items-center">
+      <span className="min-w-0 text-zinc-900 font-medium mt-0.5 grid grid-cols-[1rem_minmax(0,1fr)] gap-2 items-center">
         {expanded !== undefined && (
           <ChevronDown
             aria-hidden="true"
             className={clsx("size-4 inline-block", !expanded && "-rotate-90")}
           />
         )}
-        <span className="col-start-2">{name}</span>
+        <span className="col-start-2 truncate" title={name}>
+          {name}
+        </span>
       </span>
       <span className="font-mono text-xs mt-1">{nodeType}</span>
-      <span className="font-mono text-xs mt-1">{value}</span>
+      <span className="truncate font-mono text-xs mt-1" title={value}>
+        {value}
+      </span>
     </button>
   );
 }
