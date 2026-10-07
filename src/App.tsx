@@ -1,6 +1,6 @@
 import { FileUp, SearchIcon } from "lucide-react";
 import NodeButton from "./components/NodeButton";
-import { useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { parseNbtFile } from "./adapter";
 import type { FlattenedNbtNode, NbtNode } from "./types/nbt";
 import { isContainer } from "./utils/isContainer";
@@ -183,6 +183,7 @@ function App() {
     root: nbtNode,
   });
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const [expandedIds, setExpandedIds] = useState(
     () => new Set<string>([nbtNode.id]),
@@ -204,7 +205,7 @@ function App() {
   );
 
   const filteredNodes = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const query = deferredSearchQuery.trim().toLowerCase();
 
     if (!query) return visibleNodes;
 
@@ -226,7 +227,7 @@ function App() {
       shownAncestors.push(row);
       return displayRow;
     });
-  }, [allNodes, searchQuery, visibleNodes]);
+  }, [allNodes, deferredSearchQuery, visibleNodes]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileReadIdRef = useRef(0);
@@ -424,11 +425,11 @@ function App() {
           >
             <h2
               id="details-heading"
-              className="font-medium mb-1 text-base text-zinc-900 [overflow-wrap:anywhere]"
+              className="font-medium mb-1 text-base text-zinc-900 wrap-anywhere"
             >
               {selectedNode.node.name}
             </h2>
-            <p className="text-zinc-600 text-xs font-mono [overflow-wrap:anywhere]">
+            <p className="text-zinc-600 text-xs font-mono wrap-anywhere">
               {selectedNode.path}
             </p>
 
@@ -438,7 +439,7 @@ function App() {
                 {selectedNode.node.nodeType}
               </dd>
               <dt>Value</dt>
-              <dd className="font-mono text-zinc-900 whitespace-pre-wrap [overflow-wrap:anywhere]">
+              <dd className="font-mono text-zinc-900 whitespace-pre-wrap wrap-anywhere">
                 {getNodeDisplayValue(selectedNode.node)}
               </dd>
               <dt>Size</dt>
