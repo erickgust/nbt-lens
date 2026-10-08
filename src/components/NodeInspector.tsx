@@ -6,6 +6,17 @@ type NodeInspectorProps = {
 };
 
 export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
+  const node = selectedNode.node;
+  const arrayValue =
+    node.nodeType === "ByteArray" ||
+    node.nodeType === "IntArray" ||
+    node.nodeType === "LongArray"
+      ? node.value
+      : null;
+  const previewValues = arrayValue
+    ? [...arrayValue.slice(0, 20)].map((value) => String(value))
+    : [];
+
   return (
     <aside
       aria-labelledby="details-heading"
@@ -35,6 +46,31 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
           {formatSize(selectedNode.node.sizeBytes)}
         </dd>
       </dl>
+
+      {arrayValue !== null && (
+        <section aria-labelledby="array-preview-heading" className="mt-6">
+          <h3 id="array-preview-heading" className="font-medium text-zinc-900">
+            Array preview
+          </h3>
+          {arrayValue.length === 0 ? (
+            <p className="mt-2 text-xs">Empty array</p>
+          ) : (
+            <>
+              <p className="mt-2 text-xs">
+                Showing {previewValues.length} of {arrayValue.length} values
+              </p>
+              <dl className="mt-3 grid grid-cols-[60px_minmax(0,1fr)] gap-x-3 gap-y-2 font-mono text-xs">
+                {previewValues.map((value, index) => (
+                  <div key={index} className="contents">
+                    <dt className="text-zinc-500">[{index}]</dt>
+                    <dd className="text-zinc-900 wrap-anywhere">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </section>
+      )}
     </aside>
   );
 }
