@@ -1,16 +1,13 @@
 import { FileUp } from "lucide-react";
-import { useRef } from "react";
 import type { NbtFileState } from "../hooks/useNbtFile";
 import { formatSize } from "../utils/format";
 
 type FileHeaderProps = {
   nbtFileState: NbtFileState;
-  onOpenFile: (file: File) => void;
+  onOpenFile: () => void;
 };
 
 export default function FileHeader({ nbtFileState, onOpenFile }: FileHeaderProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   return (
     <header className="flex justify-between items-center p-4 border-b border-zinc-300">
       <div className="flex items-center gap-4">
@@ -34,29 +31,12 @@ export default function FileHeader({ nbtFileState, onOpenFile }: FileHeaderProps
 
       <button
         type="button"
-        onClick={() => fileInputRef.current?.click()}
+        onClick={onOpenFile}
         className="text-zinc-900 bg-zinc-50 rounded-lg py-2 px-4 border border-zinc-300 hover:bg-zinc-100"
       >
         <FileUp className="size-4 inline-block mr-2" aria-hidden="true" />
         Open file
       </button>
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        id="open-file"
-        className="hidden"
-        accept=".nbt,.dat"
-        onChange={(e) => {
-          const file = e.currentTarget.files?.[0];
-
-          if (!file) return;
-
-          onOpenFile(file);
-
-          e.currentTarget.value = "";
-        }}
-      />
     </header>
   );
 }

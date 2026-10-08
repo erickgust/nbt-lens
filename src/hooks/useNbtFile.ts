@@ -3,8 +3,8 @@ import { parseNbtFile } from "../adapter";
 import type { NbtNode } from "../types/nbt";
 
 export type NbtFileState =
-  | { status: "idle"; root: NbtNode }
-  | { status: "reading"; file: File; root: NbtNode }
+  | { status: "idle"; root: null }
+  | { status: "reading"; file: File; root: NbtNode | null }
   | {
       status: "success";
       file: File;
@@ -12,12 +12,12 @@ export type NbtFileState =
       root: NbtNode;
       parseDurationMs: number;
     }
-  | { status: "error"; file: File; message: string; root: NbtNode };
+  | { status: "error"; file: File; message: string; root: NbtNode | null };
 
-export function useNbtFile(initialRoot: NbtNode, onLoad: (root: NbtNode) => void) {
+export function useNbtFile(onLoad: (root: NbtNode) => void) {
   const [nbtFileState, setNbtFileState] = useState<NbtFileState>({
     status: "idle",
-    root: initialRoot,
+    root: null,
   });
   const fileReadIdRef = useRef(0);
 
