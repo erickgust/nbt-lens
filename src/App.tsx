@@ -1,5 +1,5 @@
 import { SearchIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import EmptyState from "./components/EmptyState";
 import FileHeader from "./components/FileHeader";
 import NodeButton from "./components/NodeButton";
@@ -16,8 +16,34 @@ function App() {
   const { nbtFileState, readFile } = useNbtFile(onFileLoaded);
   const root = nbtFileState.root;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const isApplePlatform =
+    typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
+
+  useEffect(() => {
+    function onSearchShortcut(event: KeyboardEvent) {
+      const modifierPressed = isApplePlatform ? event.metaKey : event.ctrlKey;
+      if (
+        !modifierPressed ||
+        event.key.toLowerCase() !== "k" ||
+        event.altKey ||
+        event.shiftKey ||
+        event.isComposing ||
+        !searchInputRef.current
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      searchInputRef.current.focus();
+      searchInputRef.current.select();
+    }
+
+    window.addEventListener("keydown", onSearchShortcut);
+    return () => window.removeEventListener("keydown", onSearchShortcut);
+  }, [isApplePlatform]);
 
   const [expandedIds, setExpandedIds] = useState(
     () => new Set<string>(),
@@ -111,6 +137,8 @@ function App() {
                 Search nodes
               </label>
               <input
+                ref={searchInputRef}
+                aria-keyshortcuts={isApplePlatform ? "Meta+K" : "Control+K"}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.currentTarget.value)}
                 type="text"
@@ -119,9 +147,9 @@ function App() {
                 className="w-full rounded-lg border border-zinc-300 pl-9 pr-20 py-2 text-sm focus:outline-none focus:ring bg-zinc-50 focus:ring-zinc-400"
               />
 
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
-                ⌘ K
-              </span>
+              <kbd className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
+                {isApplePlatform ? "⌘ K" : "Ctrl K"}
+              </kbd>
             </div>
 
             <div>
