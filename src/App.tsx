@@ -6,19 +6,21 @@ import NodeButton from "./components/NodeButton";
 import NodeInspector from "./components/NodeInspector";
 import { useNbtFile } from "./hooks/useNbtFile";
 import type { FlattenedNbtNode, NbtNode } from "./types/nbt";
-import { countNodes } from "./utils/countNodes";
 import { getNodeDisplayValue, numberFormatter } from "./utils/format";
 import { flattenNodes, getVisibleNodes } from "./utils/nbtTree";
 import { searchNodes } from "./utils/searchNodes";
 
 function App() {
-  const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode | null>(null);
+  const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode | null>(
+    null,
+  );
   const { nbtFileState, readFile } = useNbtFile(onFileLoaded);
   const root = nbtFileState.root;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isApplePlatform =
-    typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+    typeof navigator !== "undefined" &&
+    /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
@@ -45,24 +47,14 @@ function App() {
     return () => window.removeEventListener("keydown", onSearchShortcut);
   }, [isApplePlatform]);
 
-  const [expandedIds, setExpandedIds] = useState(
-    () => new Set<string>(),
-  );
-
-  const formattedNodeCount = useMemo(
-    () => numberFormatter.format(root ? countNodes(root) : 0),
-    [root],
-  );
+  const [expandedIds, setExpandedIds] = useState(() => new Set<string>());
 
   const visibleNodes = useMemo(
     () => (root ? getVisibleNodes(root, expandedIds) : []),
     [root, expandedIds],
   );
 
-  const allNodes = useMemo(
-    () => (root ? flattenNodes(root) : []),
-    [root],
-  );
+  const allNodes = useMemo(() => (root ? flattenNodes(root) : []), [root]);
 
   const filteredNodes = useMemo(() => {
     const query = deferredSearchQuery.trim().toLowerCase();
@@ -95,12 +87,15 @@ function App() {
     fileInputRef.current?.click();
   }
 
+  const totalNodeCount = numberFormatter.format(allNodes.length);
+  const filteredNodeCount = numberFormatter.format(filteredNodes.length);
+
   const isSearching = searchQuery.trim().length > 0;
   const nodeCountMessage = isSearching
     ? filteredNodes.length > 0
-      ? `${filteredNodes.length} ${filteredNodes.length === 1 ? "match" : "matches"} · ${formattedNodeCount} total nodes`
+      ? `${filteredNodeCount} ${filteredNodes.length === 1 ? "match" : "matches"} · ${totalNodeCount} total nodes`
       : "No matching nodes"
-    : `${formattedNodeCount} nodes`;
+    : `${totalNodeCount} nodes`;
   return (
     <div className="text-sm text-zinc-600 flex flex-col flex-1">
       <FileHeader nbtFileState={nbtFileState} onOpenFile={openFilePicker} />
