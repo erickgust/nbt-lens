@@ -7,10 +7,8 @@ export function matchesSearch(row: FlattenedNbtNode, query: string): boolean {
 
   if (path.includes(query) || name.includes(query)) return true;
 
-  const arrayTypes = ["ByteArray", "IntArray", "LongArray"];
-
-  if (arrayTypes.includes(row.node.nodeType)) return false;
   if (isContainer(row.node)) return false;
+  if (ArrayBuffer.isView(row.node.value)) return false;
 
   const value = String(row.node.value).toLowerCase();
 
