@@ -1,12 +1,19 @@
 import { SearchIcon } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import EmptyState from "./components/EmptyState";
 import FileHeader from "./components/FileHeader";
-import NodeButton from "./components/NodeButton";
+import NodeList from "./components/NodeList";
 import NodeInspector from "./components/NodeInspector";
 import { useNbtFile } from "./hooks/useNbtFile";
 import type { FlattenedNbtNode, NbtNode } from "./types/nbt";
-import { getNodeDisplayValue, numberFormatter } from "./utils/format";
+import { numberFormatter } from "./utils/format";
 import { flattenNodes, getVisibleNodes } from "./utils/nbtTree";
 import { searchNodes } from "./utils/searchNodes";
 
@@ -64,17 +71,20 @@ function App() {
     return searchNodes(allNodes, query);
   }, [allNodes, deferredSearchQuery, visibleNodes]);
 
-  function onToggleNode(nodeId: string) {
+  const onSelectNode = useCallback((row: FlattenedNbtNode) => {
+    setSelectedNode(row);
+    if (row.expanded === undefined) return;
+
     setExpandedIds((prev) => {
       const newSet = new Set(prev);
-      if (newSet.has(nodeId)) {
-        newSet.delete(nodeId);
+      if (newSet.has(row.node.id)) {
+        newSet.delete(row.node.id);
       } else {
-        newSet.add(nodeId);
+        newSet.add(row.node.id);
       }
       return newSet;
     });
-  }
+  }, []);
 
   function onFileLoaded(root: NbtNode) {
     const nextExpandedIds = new Set([root.id]);
@@ -160,27 +170,11 @@ function App() {
                 </span>
               </div>
 
-              <ul aria-labelledby="nodes-heading">
-                {filteredNodes.map((row) => (
-                  <li key={row.node.id}>
-                    <NodeButton
-                      name={row.node.name}
-                      nodeType={row.node.nodeType}
-                      value={getNodeDisplayValue(row.node)}
-                      depth={row.depth}
-                      isSelected={row.node.id === selectedNode?.node.id}
-                      expanded={row.expanded}
-                      onClick={() => {
-                        setSelectedNode(row);
-
-                        if (row.expanded !== undefined) {
-                          onToggleNode(row.node.id);
-                        }
-                      }}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <NodeList
+                rows={filteredNodes}
+                selectedNode={selectedNode}
+                onSelectNode={onSelectNode}
+              />
             </div>
           </main>
 
