@@ -7,7 +7,10 @@ type FileHeaderProps = {
   onOpenFile: () => void;
 };
 
-export default function FileHeader({ nbtFileState, onOpenFile }: FileHeaderProps) {
+export default function FileHeader({
+  nbtFileState,
+  onOpenFile,
+}: FileHeaderProps) {
   return (
     <header className="flex justify-between items-center p-4 border-b border-zinc-300">
       <div className="flex items-center gap-4">
@@ -17,8 +20,7 @@ export default function FileHeader({ nbtFileState, onOpenFile }: FileHeaderProps
           {nbtFileState.status === "reading" && "Reading…"}
           {nbtFileState.status === "success" && (
             <>
-              {nbtFileState.file.name} ·{" "}
-              {formatSize(nbtFileState.buffer.byteLength)}
+              {nbtFileState.file.name} · {formatSize(nbtFileState.file.size)}
             </>
           )}
           {nbtFileState.status === "error" && (

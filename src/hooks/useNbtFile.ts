@@ -8,7 +8,6 @@ export type NbtFileState =
   | {
       status: "success";
       file: File;
-      buffer: ArrayBuffer;
       root: NbtNode;
       parseDurationMs: number;
     }
@@ -48,7 +47,6 @@ export function useNbtFile(onLoad: (root: NbtNode) => void) {
       setNbtFileState({
         status: "success",
         file,
-        buffer,
         root,
         parseDurationMs: t1 - t0,
       });
