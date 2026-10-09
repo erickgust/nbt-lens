@@ -6,17 +6,20 @@ export function flattenNodes(
   depth = 0,
   parentPath = "root",
 ): FlattenedNbtNode[] {
-  const path = `${parentPath}.${node.name}`;
-  const row: FlattenedNbtNode = { depth, path, node };
+  const rows: FlattenedNbtNode[] = [];
 
-  if (!isContainer(node)) {
-    return [row];
+  function visit(node: NbtNode, depth: number, parentPath: string): void {
+    const path = `${parentPath}.${node.name}`;
+
+    rows.push({ node, depth, path });
+
+    if (isContainer(node)) {
+      node.children.forEach((child) => visit(child, depth + 1, path));
+    }
   }
 
-  return [
-    row,
-    ...node.children.flatMap((child) => flattenNodes(child, depth + 1, path)),
-  ];
+  visit(node, depth, parentPath);
+  return rows;
 }
 
 export function getVisibleNodes(
@@ -25,25 +28,25 @@ export function getVisibleNodes(
   depth = 0,
   parentPath = "root",
 ): FlattenedNbtNode[] {
-  const path = `${parentPath}.${node.name}`;
-  const hasChildren = isContainer(node) && node.children.length > 0;
-  const expanded = hasChildren && expandedIds.has(node.id);
+  const rows: FlattenedNbtNode[] = [];
 
-  const current: FlattenedNbtNode = {
-    node,
-    depth,
-    path,
-    expanded: hasChildren ? expanded : undefined,
-  };
+  function visit(node: NbtNode, depth: number, parentPath: string): void {
+    const path = `${parentPath}.${node.name}`;
+    const hasChildren = isContainer(node) && node.children.length > 0;
+    const expanded = hasChildren && expandedIds.has(node.id);
 
-  if (!expanded || !isContainer(node)) {
-    return [current];
+    rows.push({
+      node,
+      depth,
+      path,
+      expanded: hasChildren ? expanded : undefined,
+    });
+
+    if (!expanded || !isContainer(node)) return;
+
+    node.children.forEach((child) => visit(child, depth + 1, path));
   }
 
-  return [
-    current,
-    ...node.children.flatMap((child) =>
-      getVisibleNodes(child, expandedIds, depth + 1, path),
-    ),
-  ];
+  visit(node, depth, parentPath);
+  return rows;
 }
