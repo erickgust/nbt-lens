@@ -20,7 +20,7 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
   return (
     <aside
       aria-labelledby="details-heading"
-      className="min-w-0 flex-3 p-5 bg-zinc-300/50"
+      className="min-h-0 min-w-0 overflow-auto flex-3 p-5 bg-zinc-300/50"
     >
       <h2
         id="details-heading"

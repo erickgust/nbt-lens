@@ -107,7 +107,7 @@ function App() {
       : "No matching nodes"
     : `${totalNodeCount} nodes`;
   return (
-    <div className="text-sm text-zinc-600 flex flex-col flex-1">
+    <div className="min-h-0 text-sm text-zinc-600 flex flex-col flex-1">
       <FileHeader nbtFileState={nbtFileState} onOpenFile={openFilePicker} />
       <input
         ref={fileInputRef}
@@ -124,16 +124,16 @@ function App() {
       />
 
       {root ? (
-        <div className="flex-1 flex">
+        <div className="min-h-0 flex-1 flex">
           <main
             aria-labelledby="nodes-heading"
-            className="min-w-0 flex-4 border-r border-zinc-300 p-4"
+            className="min-h-0 min-w-0 flex flex-col flex-4 border-r border-zinc-300 p-4"
           >
             <h2 id="nodes-heading" className="sr-only">
               NBT nodes
             </h2>
 
-            <div className="relative mb-4">
+            <div className="relative mb-4 shrink-0">
               <SearchIcon
                 className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
                 aria-hidden="true"
@@ -157,8 +157,8 @@ function App() {
               </kbd>
             </div>
 
-            <div>
-              <div className="flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
+            <div className="min-h-0 flex flex-col flex-1">
+              <div className="shrink-0 flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
                 <span>{nodeCountMessage}</span>
                 <span>
                   {nbtFileState.status === "reading" && "Loading and parsing…"}
@@ -171,9 +171,11 @@ function App() {
               </div>
 
               <NodeList
+                key={root.id}
                 rows={filteredNodes}
                 selectedNode={selectedNode}
                 onSelectNode={onSelectNode}
+                searchQuery={deferredSearchQuery.trim().toLowerCase()}
               />
             </div>
           </main>

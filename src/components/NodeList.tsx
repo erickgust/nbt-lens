@@ -1,4 +1,5 @@
-import { memo } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { memo, useCallback, useLayoutEffect, useRef } from "react";
 import type { FlattenedNbtNode } from "../types/nbt";
 import { getNodeDisplayValue } from "../utils/format";
 import NodeButton from "./NodeButton";
@@ -7,6 +8,7 @@ type NodeListProps = {
   rows: FlattenedNbtNode[];
   selectedNode: FlattenedNbtNode | null;
   onSelectNode: (row: FlattenedNbtNode) => void;
+  searchQuery: string;
 };
 
 type NodeRowProps = {
@@ -25,32 +27,73 @@ const NodeRow = memo(function NodeRow({
   };
 
   return (
-    <li>
-      <NodeButton
-        name={row.node.name}
-        nodeType={row.node.nodeType}
-        value={getNodeDisplayValue(row.node)}
-        depth={row.depth}
-        isSelected={isSelected}
-        expanded={row.expanded}
-        onClick={handleClick}
-      />
-    </li>
+    <NodeButton
+      name={row.node.name}
+      nodeType={row.node.nodeType}
+      value={getNodeDisplayValue(row.node)}
+      depth={row.depth}
+      isSelected={isSelected}
+      expanded={row.expanded}
+      onClick={handleClick}
+    />
   );
 });
 
-function NodeList({ rows, selectedNode, onSelectNode }: NodeListProps) {
+function NodeList({
+  rows,
+  selectedNode,
+  onSelectNode,
+  searchQuery,
+}: NodeListProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const getItemKey = useCallback(
+    (index: number) => rows[index].node.id,
+    [rows],
+  );
+  // TanStack Virtual manages its own mutable instance.
+  // oxlint-disable-next-line react/incompatible-library
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 40,
+    getItemKey,
+    overscan: 5,
+  });
+
+  useLayoutEffect(() => {
+    virtualizer.scrollToOffset(0);
+  }, [searchQuery, virtualizer]);
+
   return (
-    <ul aria-labelledby="nodes-heading">
-      {rows.map((row) => (
-        <NodeRow
-          key={row.node.id}
-          row={row}
-          isSelected={row.node.id === selectedNode?.node.id}
-          onSelectNode={onSelectNode}
-        />
-      ))}
-    </ul>
+    <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
+      <ul
+        aria-labelledby="nodes-heading"
+        className="relative"
+        style={{ height: virtualizer.getTotalSize() }}
+      >
+        {virtualizer.getVirtualItems().map((item) => {
+          const row = rows[item.index];
+          return (
+            <li
+              key={item.key}
+              aria-posinset={item.index + 1}
+              aria-setsize={rows.length}
+              className="absolute top-0 left-0 w-full"
+              style={{
+                height: item.size,
+                transform: `translateY(${item.start}px)`,
+              }}
+            >
+              <NodeRow
+                row={row}
+                isSelected={row.node.id === selectedNode?.node.id}
+                onSelectNode={onSelectNode}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

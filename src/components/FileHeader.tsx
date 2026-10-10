@@ -12,7 +12,7 @@ export default function FileHeader({
   onOpenFile,
 }: FileHeaderProps) {
   return (
-    <header className="flex justify-between items-center p-4 border-b border-zinc-300">
+    <header className="shrink-0 flex justify-between items-center p-4 border-b border-zinc-300">
       <div className="flex items-center gap-4">
         <h1 className="font-medium text-zinc-900">NBT Lens</h1>
         <span>
