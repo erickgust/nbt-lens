@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import {
   useCallback,
   useDeferredValue,
@@ -10,12 +10,16 @@ import {
 import EmptyState from "./components/EmptyState";
 import FileHeader from "./components/FileHeader";
 import NodeList from "./components/NodeList";
+import NodeListToolbar from "./components/NodeListToolbar";
 import NodeInspector from "./components/NodeInspector";
 import { useNbtFile } from "./hooks/useNbtFile";
 import type { FlattenedNbtNode, NbtNode } from "./types/nbt";
-import { numberFormatter } from "./utils/format";
 import { flattenNodes, getVisibleNodes } from "./utils/nbtTree";
-import { getAncestorIds, searchNodes, type SearchMatch } from "./utils/searchNodes";
+import {
+  getAncestorIds,
+  searchNodes,
+  type SearchMatch,
+} from "./utils/searchNodes";
 
 function App() {
   const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode | null>(
@@ -30,7 +34,9 @@ function App() {
     /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
-  const query = searchQuery.trim() ? deferredSearchQuery.trim().toLowerCase() : "";
+  const query = searchQuery.trim()
+    ? deferredSearchQuery.trim().toLowerCase()
+    : "";
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [scrollTarget, setScrollTarget] = useState<{ id: string } | null>(null);
 
@@ -86,7 +92,8 @@ function App() {
     setScrollTarget({ id: match.row.node.id });
   }
 
-  const [previousSearchResults, setPreviousSearchResults] = useState(searchResults);
+  const [previousSearchResults, setPreviousSearchResults] =
+    useState(searchResults);
   // Reveal the first result before rendering the list for a new search.
   if (previousSearchResults !== searchResults) {
     setPreviousSearchResults(searchResults);
@@ -97,7 +104,9 @@ function App() {
 
   function navigateMatch(direction: number) {
     if (searchResults.length === 0) return;
-    const index = (activeMatchIndex + direction + searchResults.length) % searchResults.length;
+    const index =
+      (activeMatchIndex + direction + searchResults.length) %
+      searchResults.length;
     setActiveMatchIndex(index);
     jumpToMatch(searchResults[index]);
   }
@@ -131,17 +140,6 @@ function App() {
     fileInputRef.current?.click();
   }
 
-  const totalNodeCount = numberFormatter.format(allNodes.length);
-  const matchCount = searchResults.length;
-  const matchNumber = numberFormatter.format(Math.min(activeMatchIndex + 1, matchCount));
-  const formattedMatchCount = numberFormatter.format(matchCount);
-
-  const isSearching = query.length > 0;
-  const nodeCountMessage = isSearching
-    ? matchCount > 0
-      ? `${matchNumber} of ${formattedMatchCount} ${matchCount === 1 ? "match" : "matches"} · ${totalNodeCount} total nodes`
-      : "No matching nodes"
-    : `${totalNodeCount} nodes`;
   return (
     <div className="min-h-0 text-sm text-zinc-600 flex flex-col flex-1">
       <FileHeader nbtFileState={nbtFileState} onOpenFile={openFilePicker} />
@@ -202,43 +200,14 @@ function App() {
             </div>
 
             <div className="min-h-0 flex flex-col flex-1">
-              <div className="shrink-0 flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
-                <div className="flex items-center gap-2">
-                  <span>{nodeCountMessage}</span>
-                  {isSearching && (
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        aria-label="Previous match"
-                        title="Previous match (Shift+Enter)"
-                        disabled={matchCount === 0}
-                        onClick={() => navigateMatch(-1)}
-                        className="rounded p-1 hover:bg-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <ArrowUp className="size-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Next match"
-                        title="Next match (Enter)"
-                        disabled={matchCount === 0}
-                        onClick={() => navigateMatch(1)}
-                        className="rounded p-1 hover:bg-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <ArrowDown className="size-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <span>
-                  {nbtFileState.status === "reading" && "Loading and parsing…"}
-                  {nbtFileState.status === "success" &&
-                    `Parsed locally in ${numberFormatter.format(
-                      nbtFileState.parseDurationMs,
-                    )} ms`}
-                  {nbtFileState.status === "error" && nbtFileState.message}
-                </span>
-              </div>
+              <NodeListToolbar
+                totalNodeCount={allNodes.length}
+                isSearching={query.length > 0}
+                matchCount={searchResults.length}
+                activeMatchIndex={activeMatchIndex}
+                onNavigateMatch={navigateMatch}
+                nbtFileState={nbtFileState}
+              />
 
               <NodeList
                 key={root.id}
