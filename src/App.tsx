@@ -1,4 +1,4 @@
-import { SearchIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, SearchIcon } from "lucide-react";
 import {
   useCallback,
   useDeferredValue,
@@ -15,7 +15,7 @@ import { useNbtFile } from "./hooks/useNbtFile";
 import type { FlattenedNbtNode, NbtNode } from "./types/nbt";
 import { numberFormatter } from "./utils/format";
 import { flattenNodes, getVisibleNodes } from "./utils/nbtTree";
-import { searchNodes } from "./utils/searchNodes";
+import { getAncestorIds, searchNodes, type SearchMatch } from "./utils/searchNodes";
 
 function App() {
   const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode | null>(
@@ -30,6 +30,9 @@ function App() {
     /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
+  const query = searchQuery.trim() ? deferredSearchQuery.trim().toLowerCase() : "";
+  const [activeMatchIndex, setActiveMatchIndex] = useState(0);
+  const [scrollTarget, setScrollTarget] = useState<{ id: string } | null>(null);
 
   useEffect(() => {
     function onSearchShortcut(event: KeyboardEvent) {
@@ -63,13 +66,41 @@ function App() {
 
   const allNodes = useMemo(() => (root ? flattenNodes(root) : []), [root]);
 
-  const filteredNodes = useMemo(() => {
-    const query = deferredSearchQuery.trim().toLowerCase();
+  const searchResults = useMemo(
+    () => searchNodes(allNodes, query),
+    [allNodes, query],
+  );
 
-    if (!query) return visibleNodes;
+  const matchedIds = useMemo(
+    () => new Set(searchResults.map(({ row }) => row.node.id)),
+    [searchResults],
+  );
 
-    return searchNodes(allNodes, query);
-  }, [allNodes, deferredSearchQuery, visibleNodes]);
+  function jumpToMatch(match: SearchMatch) {
+    const ancestorIds = getAncestorIds(allNodes, match.index);
+    setExpandedIds((prev) => {
+      if (ancestorIds.every((id) => prev.has(id))) return prev;
+      return new Set([...prev, ...ancestorIds]);
+    });
+    setSelectedNode(match.row);
+    setScrollTarget({ id: match.row.node.id });
+  }
+
+  const [previousSearchResults, setPreviousSearchResults] = useState(searchResults);
+  // Reveal the first result before rendering the list for a new search.
+  if (previousSearchResults !== searchResults) {
+    setPreviousSearchResults(searchResults);
+    setActiveMatchIndex(0);
+    if (searchResults.length > 0) jumpToMatch(searchResults[0]);
+    else setScrollTarget(null);
+  }
+
+  function navigateMatch(direction: number) {
+    if (searchResults.length === 0) return;
+    const index = (activeMatchIndex + direction + searchResults.length) % searchResults.length;
+    setActiveMatchIndex(index);
+    jumpToMatch(searchResults[index]);
+  }
 
   const onSelectNode = useCallback((row: FlattenedNbtNode) => {
     setSelectedNode(row);
@@ -91,6 +122,9 @@ function App() {
     const [rootRow] = getVisibleNodes(root, nextExpandedIds);
     setSelectedNode(rootRow);
     setExpandedIds(nextExpandedIds);
+    setSearchQuery("");
+    setActiveMatchIndex(0);
+    setScrollTarget(null);
   }
 
   function openFilePicker() {
@@ -98,12 +132,14 @@ function App() {
   }
 
   const totalNodeCount = numberFormatter.format(allNodes.length);
-  const filteredNodeCount = numberFormatter.format(filteredNodes.length);
+  const matchCount = searchResults.length;
+  const matchNumber = numberFormatter.format(Math.min(activeMatchIndex + 1, matchCount));
+  const formattedMatchCount = numberFormatter.format(matchCount);
 
-  const isSearching = searchQuery.trim().length > 0;
+  const isSearching = query.length > 0;
   const nodeCountMessage = isSearching
-    ? filteredNodes.length > 0
-      ? `${filteredNodeCount} ${filteredNodes.length === 1 ? "match" : "matches"} · ${totalNodeCount} total nodes`
+    ? matchCount > 0
+      ? `${matchNumber} of ${formattedMatchCount} ${matchCount === 1 ? "match" : "matches"} · ${totalNodeCount} total nodes`
       : "No matching nodes"
     : `${totalNodeCount} nodes`;
   return (
@@ -145,7 +181,15 @@ function App() {
                 ref={searchInputRef}
                 aria-keyshortcuts={isApplePlatform ? "Meta+K" : "Control+K"}
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.currentTarget.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.currentTarget.value);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    navigateMatch(e.shiftKey ? -1 : 1);
+                  }
+                }}
                 type="text"
                 id="search"
                 placeholder="Search keys, values, or paths…"
@@ -159,7 +203,33 @@ function App() {
 
             <div className="min-h-0 flex flex-col flex-1">
               <div className="shrink-0 flex justify-between items-center text-[13px] border-b border-zinc-300 pb-2">
-                <span>{nodeCountMessage}</span>
+                <div className="flex items-center gap-2">
+                  <span>{nodeCountMessage}</span>
+                  {isSearching && (
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        aria-label="Previous match"
+                        title="Previous match (Shift+Enter)"
+                        disabled={matchCount === 0}
+                        onClick={() => navigateMatch(-1)}
+                        className="rounded p-1 hover:bg-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <ArrowUp className="size-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next match"
+                        title="Next match (Enter)"
+                        disabled={matchCount === 0}
+                        onClick={() => navigateMatch(1)}
+                        className="rounded p-1 hover:bg-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <ArrowDown className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </div>
                 <span>
                   {nbtFileState.status === "reading" && "Loading and parsing…"}
                   {nbtFileState.status === "success" &&
@@ -172,10 +242,11 @@ function App() {
 
               <NodeList
                 key={root.id}
-                rows={filteredNodes}
+                rows={visibleNodes}
                 selectedNode={selectedNode}
                 onSelectNode={onSelectNode}
-                searchQuery={deferredSearchQuery.trim().toLowerCase()}
+                matchedIds={matchedIds}
+                scrollTarget={scrollTarget}
               />
             </div>
           </main>

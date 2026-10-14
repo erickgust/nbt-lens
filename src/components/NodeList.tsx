@@ -8,18 +8,21 @@ type NodeListProps = {
   rows: FlattenedNbtNode[];
   selectedNode: FlattenedNbtNode | null;
   onSelectNode: (row: FlattenedNbtNode) => void;
-  searchQuery: string;
+  matchedIds: ReadonlySet<string>;
+  scrollTarget: { id: string } | null;
 };
 
 type NodeRowProps = {
   row: FlattenedNbtNode;
   isSelected: boolean;
+  isSearchMatch: boolean;
   onSelectNode: NodeListProps["onSelectNode"];
 };
 
 const NodeRow = memo(function NodeRow({
   row,
   isSelected,
+  isSearchMatch,
   onSelectNode,
 }: NodeRowProps) {
   const handleClick = () => {
@@ -33,6 +36,7 @@ const NodeRow = memo(function NodeRow({
       value={getNodeDisplayValue(row.node)}
       depth={row.depth}
       isSelected={isSelected}
+      isSearchMatch={isSearchMatch}
       expanded={row.expanded}
       onClick={handleClick}
     />
@@ -43,9 +47,11 @@ function NodeList({
   rows,
   selectedNode,
   onSelectNode,
-  searchQuery,
+  matchedIds,
+  scrollTarget,
 }: NodeListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const handledScrollTarget = useRef<NodeListProps["scrollTarget"]>(null);
   const getItemKey = useCallback(
     (index: number) => rows[index].node.id,
     [rows],
@@ -61,8 +67,13 @@ function NodeList({
   });
 
   useLayoutEffect(() => {
-    virtualizer.scrollToOffset(0);
-  }, [searchQuery, virtualizer]);
+    if (!scrollTarget || handledScrollTarget.current === scrollTarget) return;
+    const index = rows.findIndex((row) => row.node.id === scrollTarget.id);
+    if (index < 0) return;
+
+    virtualizer.scrollToIndex(index, { align: "center" });
+    handledScrollTarget.current = scrollTarget;
+  }, [rows, scrollTarget, virtualizer]);
 
   return (
     <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
@@ -87,6 +98,7 @@ function NodeList({
               <NodeRow
                 row={row}
                 isSelected={row.node.id === selectedNode?.node.id}
+                isSearchMatch={matchedIds.has(row.node.id)}
                 onSelectNode={onSelectNode}
               />
             </li>

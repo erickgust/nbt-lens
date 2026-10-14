@@ -11,6 +11,7 @@ type NodeButtonProps = Omit<
   value: string;
   depth: number;
   isSelected: boolean;
+  isSearchMatch?: boolean;
   expanded?: boolean;
 };
 
@@ -20,6 +21,7 @@ function NodeButton({
   value,
   depth,
   isSelected,
+  isSearchMatch = false,
   expanded,
   ...buttonProps
 }: NodeButtonProps) {
@@ -30,7 +32,11 @@ function NodeButton({
       aria-current={isSelected ? "true" : undefined}
       className={clsx(
         "grid w-full grid-cols-[minmax(0,1fr)_90px_110px] text-start h-10 items-center px-2 gap-2 border-b border-zinc-300 pl-[calc(0.5rem+var(--depth)*1rem)]",
-        isSelected ? "bg-gray-100 hover:bg-gray-100" : "hover:bg-zinc-100",
+        isSelected
+          ? "bg-gray-100 hover:bg-gray-100"
+          : isSearchMatch
+            ? "bg-amber-100/60 hover:bg-amber-100"
+            : "hover:bg-zinc-100",
       )}
       style={{ "--depth": depth } as CSSProperties}
     >
