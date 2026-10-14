@@ -11,10 +11,6 @@ function getSearchRank(row: FlattenedNbtNode, query: string): 0 | 1 | 2 | null {
   return String(row.node.value).toLowerCase().includes(query) ? 2 : null;
 }
 
-export function matchesSearch(row: FlattenedNbtNode, query: string): boolean {
-  return getSearchRank(row, query) !== null;
-}
-
 export type SearchMatch = {
   row: FlattenedNbtNode;
   index: number;
