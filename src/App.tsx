@@ -1,143 +1,29 @@
-import { SearchIcon } from "lucide-react";
-import {
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useRef, type ChangeEvent } from "react";
 import EmptyState from "./components/EmptyState";
 import FileHeader from "./components/FileHeader";
 import NodeList from "./components/NodeList";
 import NodeListToolbar from "./components/NodeListToolbar";
 import NodeInspector from "./components/NodeInspector";
+import SearchField from "./components/SearchField";
 import { useNbtFile } from "./hooks/useNbtFile";
-import type { FlattenedNbtNode, NbtNode } from "./types/nbt";
-import { flattenNodes, getVisibleNodes } from "./utils/nbtTree";
-import {
-  getAncestorIds,
-  searchNodes,
-  type SearchMatch,
-} from "./utils/searchNodes";
+import { useNodeBrowser } from "./hooks/useNodeBrowser";
 
 function App() {
-  const [selectedNode, setSelectedNode] = useState<FlattenedNbtNode | null>(
-    null,
-  );
-  const { nbtFileState, readFile } = useNbtFile(onFileLoaded);
+  const { nbtFileState, readFile } = useNbtFile();
   const root = nbtFileState.root;
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const isApplePlatform =
-    typeof navigator !== "undefined" &&
-    /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
-  const [searchQuery, setSearchQuery] = useState("");
-  const deferredSearchQuery = useDeferredValue(searchQuery);
-  const query = searchQuery.trim()
-    ? deferredSearchQuery.trim().toLowerCase()
-    : "";
-  const [activeMatchIndex, setActiveMatchIndex] = useState(0);
-  const [scrollTarget, setScrollTarget] = useState<{ id: string } | null>(null);
-
-  useEffect(() => {
-    function onSearchShortcut(event: KeyboardEvent) {
-      const modifierPressed = isApplePlatform ? event.metaKey : event.ctrlKey;
-      if (
-        !modifierPressed ||
-        event.key.toLowerCase() !== "k" ||
-        event.altKey ||
-        event.shiftKey ||
-        event.isComposing ||
-        !searchInputRef.current
-      ) {
-        return;
-      }
-
-      event.preventDefault();
-      searchInputRef.current.focus();
-      searchInputRef.current.select();
-    }
-
-    window.addEventListener("keydown", onSearchShortcut);
-    return () => window.removeEventListener("keydown", onSearchShortcut);
-  }, [isApplePlatform]);
-
-  const [expandedIds, setExpandedIds] = useState(() => new Set<string>());
-
-  const visibleNodes = useMemo(
-    () => (root ? getVisibleNodes(root, expandedIds) : []),
-    [root, expandedIds],
-  );
-
-  const allNodes = useMemo(() => (root ? flattenNodes(root) : []), [root]);
-
-  const searchResults = useMemo(
-    () => searchNodes(allNodes, query),
-    [allNodes, query],
-  );
-
-  const matchedIds = useMemo(
-    () => new Set(searchResults.map(({ row }) => row.node.id)),
-    [searchResults],
-  );
-
-  function jumpToMatch(match: SearchMatch) {
-    const ancestorIds = getAncestorIds(allNodes, match.index);
-    setExpandedIds((prev) => {
-      if (ancestorIds.every((id) => prev.has(id))) return prev;
-      return new Set([...prev, ...ancestorIds]);
-    });
-    setSelectedNode(match.row);
-    setScrollTarget({ id: match.row.node.id });
-  }
-
-  const [previousSearchResults, setPreviousSearchResults] =
-    useState(searchResults);
-  // Reveal the first result before rendering the list for a new search.
-  if (previousSearchResults !== searchResults) {
-    setPreviousSearchResults(searchResults);
-    setActiveMatchIndex(0);
-    if (searchResults.length > 0) jumpToMatch(searchResults[0]);
-    else setScrollTarget(null);
-  }
-
-  function navigateMatch(direction: number) {
-    if (searchResults.length === 0) return;
-    const index =
-      (activeMatchIndex + direction + searchResults.length) %
-      searchResults.length;
-    setActiveMatchIndex(index);
-    jumpToMatch(searchResults[index]);
-  }
-
-  const onSelectNode = useCallback((row: FlattenedNbtNode) => {
-    setSelectedNode(row);
-    if (row.expanded === undefined) return;
-
-    setExpandedIds((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(row.node.id)) {
-        newSet.delete(row.node.id);
-      } else {
-        newSet.add(row.node.id);
-      }
-      return newSet;
-    });
-  }, []);
-
-  function onFileLoaded(root: NbtNode) {
-    const nextExpandedIds = new Set([root.id]);
-    const [rootRow] = getVisibleNodes(root, nextExpandedIds);
-    setSelectedNode(rootRow);
-    setExpandedIds(nextExpandedIds);
-    setSearchQuery("");
-    setActiveMatchIndex(0);
-    setScrollTarget(null);
-  }
+  const browser = useNodeBrowser(root);
 
   function openFilePicker() {
     fileInputRef.current?.click();
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+
+    readFile(file);
+    event.currentTarget.value = "";
   }
 
   return (
@@ -149,12 +35,7 @@ function App() {
         id="open-file"
         className="hidden"
         accept=".nbt,.dat"
-        onChange={(e) => {
-          const file = e.currentTarget.files?.[0];
-          if (!file) return;
-          readFile(file);
-          e.currentTarget.value = "";
-        }}
+        onChange={handleFileChange}
       />
 
       {root ? (
@@ -167,60 +48,38 @@ function App() {
               NBT nodes
             </h2>
 
-            <div className="relative mb-4 shrink-0">
-              <SearchIcon
-                className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none"
-                aria-hidden="true"
-              />
-              <label htmlFor="search" className="sr-only">
-                Search nodes
-              </label>
-              <input
-                ref={searchInputRef}
-                aria-keyshortcuts={isApplePlatform ? "Meta+K" : "Control+K"}
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.currentTarget.value);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    navigateMatch(e.shiftKey ? -1 : 1);
-                  }
-                }}
-                type="text"
-                id="search"
-                placeholder="Search keys, values, or paths…"
-                className="w-full rounded-lg border border-zinc-300 pl-9 pr-20 py-2 text-sm focus:outline-none focus:ring bg-zinc-50 focus:ring-zinc-400"
-              />
-
-              <kbd className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500">
-                {isApplePlatform ? "⌘ K" : "Ctrl K"}
-              </kbd>
-            </div>
+            <SearchField
+              value={browser.searchQuery}
+              onChange={browser.setSearchQuery}
+              onSelectPreviousMatch={browser.selectPreviousMatch}
+              onSelectNextMatch={browser.selectNextMatch}
+            />
 
             <div className="min-h-0 flex flex-col flex-1">
               <NodeListToolbar
-                totalNodeCount={allNodes.length}
-                isSearching={query.length > 0}
-                matchCount={searchResults.length}
-                activeMatchIndex={activeMatchIndex}
-                onNavigateMatch={navigateMatch}
+                totalNodeCount={browser.allNodes.length}
+                isSearching={browser.normalizedQuery.length > 0}
+                matchCount={browser.searchResults.length}
+                activeMatchIndex={browser.activeMatchIndex}
+                onSelectPreviousMatch={browser.selectPreviousMatch}
+                onSelectNextMatch={browser.selectNextMatch}
                 nbtFileState={nbtFileState}
               />
 
               <NodeList
                 key={root.id}
-                rows={visibleNodes}
-                selectedNode={selectedNode}
-                onSelectNode={onSelectNode}
-                matchedIds={matchedIds}
-                scrollTarget={scrollTarget}
+                rows={browser.visibleNodes}
+                selectedNode={browser.selectedNode}
+                onSelectNode={browser.selectNode}
+                matchedIds={browser.matchedIds}
+                scrollRequest={browser.scrollRequest}
               />
             </div>
           </main>
 
-          {selectedNode && <NodeInspector selectedNode={selectedNode} />}
+          {browser.selectedNode && (
+            <NodeInspector selectedNode={browser.selectedNode} />
+          )}
         </div>
       ) : (
         <EmptyState nbtFileState={nbtFileState} onOpenFile={openFilePicker} />

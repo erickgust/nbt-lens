@@ -7,7 +7,8 @@ type NodeListToolbarProps = {
   isSearching: boolean;
   matchCount: number;
   activeMatchIndex: number;
-  onNavigateMatch: (direction: number) => void;
+  onSelectPreviousMatch: () => void;
+  onSelectNextMatch: () => void;
   nbtFileState: NbtFileState;
 };
 
@@ -16,7 +17,8 @@ export default function NodeListToolbar({
   isSearching,
   matchCount,
   activeMatchIndex,
-  onNavigateMatch,
+  onSelectPreviousMatch,
+  onSelectNextMatch,
   nbtFileState,
 }: NodeListToolbarProps) {
   const formattedNodeCount = numberFormatter.format(totalNodeCount);
@@ -44,7 +46,7 @@ export default function NodeListToolbar({
               aria-label="Previous match"
               title="Previous match (Shift+Enter)"
               disabled={matchCount === 0}
-              onClick={() => onNavigateMatch(-1)}
+              onClick={onSelectPreviousMatch}
               className="rounded p-1 hover:bg-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ArrowUp className="size-4" aria-hidden="true" />
@@ -54,7 +56,7 @@ export default function NodeListToolbar({
               aria-label="Next match"
               title="Next match (Enter)"
               disabled={matchCount === 0}
-              onClick={() => onNavigateMatch(1)}
+              onClick={onSelectNextMatch}
               className="rounded p-1 hover:bg-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ArrowDown className="size-4" aria-hidden="true" />

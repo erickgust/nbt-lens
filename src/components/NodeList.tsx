@@ -1,5 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, useCallback, useLayoutEffect, useRef } from "react";
+import type { ScrollRequest } from "../types/browser";
 import type { FlattenedNbtNode } from "../types/nbt";
 import { getNodeDisplayValue } from "../utils/format";
 import NodeButton from "./NodeButton";
@@ -9,7 +10,7 @@ type NodeListProps = {
   selectedNode: FlattenedNbtNode | null;
   onSelectNode: (row: FlattenedNbtNode) => void;
   matchedIds: ReadonlySet<string>;
-  scrollTarget: { id: string } | null;
+  scrollRequest: ScrollRequest | null;
 };
 
 type NodeRowProps = {
@@ -48,10 +49,10 @@ function NodeList({
   selectedNode,
   onSelectNode,
   matchedIds,
-  scrollTarget,
+  scrollRequest,
 }: NodeListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const handledScrollTarget = useRef<NodeListProps["scrollTarget"]>(null);
+  const handledRequestId = useRef<number | null>(null);
   const getItemKey = useCallback(
     (index: number) => rows[index].node.id,
     [rows],
@@ -67,13 +68,16 @@ function NodeList({
   });
 
   useLayoutEffect(() => {
-    if (!scrollTarget || handledScrollTarget.current === scrollTarget) return;
-    const index = rows.findIndex((row) => row.node.id === scrollTarget.id);
+    if (!scrollRequest || handledRequestId.current === scrollRequest.requestId)
+      return;
+    const index = rows.findIndex(
+      (row) => row.node.id === scrollRequest.nodeId,
+    );
     if (index < 0) return;
 
     virtualizer.scrollToIndex(index, { align: "center" });
-    handledScrollTarget.current = scrollTarget;
-  }, [rows, scrollTarget, virtualizer]);
+    handledRequestId.current = scrollRequest.requestId;
+  }, [rows, scrollRequest, virtualizer]);
 
   return (
     <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">

@@ -13,7 +13,7 @@ export type NbtFileState =
     }
   | { status: "error"; file: File; message: string; root: NbtNode | null };
 
-export function useNbtFile(onLoad: (root: NbtNode) => void) {
+export function useNbtFile() {
   const [nbtFileState, setNbtFileState] = useState<NbtFileState>({
     status: "idle",
     root: null,
@@ -50,8 +50,6 @@ export function useNbtFile(onLoad: (root: NbtNode) => void) {
         root,
         parseDurationMs: t1 - t0,
       });
-
-      onLoad(root);
     } catch {
       if (readId !== fileReadIdRef.current) return;
 
