@@ -14,7 +14,11 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
       ? node.value
       : null;
   const previewValues = arrayValue
-    ? [...arrayValue.slice(0, 20)].map((value) => String(value))
+    ? [...arrayValue.slice(0, 20)].map((value, offset) => ({
+        id: `${node.id}:${offset}`,
+        offset,
+        value: String(value),
+      }))
     : [];
 
   return (
@@ -60,10 +64,12 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
                 Showing {previewValues.length} of {arrayValue.length} values
               </p>
               <dl className="mt-3 grid grid-cols-[60px_minmax(0,1fr)] gap-x-3 gap-y-2 font-mono text-xs">
-                {previewValues.map((value, index) => (
-                  <div key={index} className="contents">
-                    <dt className="text-zinc-500">[{index}]</dt>
-                    <dd className="text-zinc-900 wrap-anywhere">{value}</dd>
+                {previewValues.map((entry) => (
+                  <div key={entry.id} className="contents">
+                    <dt className="text-zinc-500">[{entry.offset}]</dt>
+                    <dd className="text-zinc-900 wrap-anywhere">
+                      {entry.value}
+                    </dd>
                   </div>
                 ))}
               </dl>
