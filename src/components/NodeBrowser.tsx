@@ -1,5 +1,6 @@
 import type { NbtFileState } from "../hooks/useNbtFile";
 import { useNodeSearch } from "../hooks/useNodeSearch";
+import { useSearchNavigation } from "../hooks/useSearchNavigation";
 import type { FlattenedNbtNode } from "../types/nbt";
 import NodeList from "./NodeList";
 import NodeListToolbar from "./NodeListToolbar";
@@ -22,7 +23,12 @@ export default function NodeBrowser({
   onRevealNode,
   nbtFileState,
 }: NodeBrowserProps) {
-  const search = useNodeSearch({ rows: allRows, revealNode: onRevealNode });
+  const search = useNodeSearch(allRows);
+  const navigation = useSearchNavigation({
+    rows: allRows,
+    matches: search.results,
+    revealNode: onRevealNode,
+  });
 
   return (
     <main
@@ -36,8 +42,8 @@ export default function NodeBrowser({
       <SearchField
         value={search.query}
         onChange={search.setQuery}
-        onSelectPreviousMatch={search.selectPreviousMatch}
-        onSelectNextMatch={search.selectNextMatch}
+        onSelectPreviousMatch={navigation.selectPreviousMatch}
+        onSelectNextMatch={navigation.selectNextMatch}
       />
 
       <div className="min-h-0 flex flex-col flex-1">
@@ -45,9 +51,9 @@ export default function NodeBrowser({
           totalNodeCount={allRows.length}
           isSearching={search.normalizedQuery.length > 0}
           matchCount={search.results.length}
-          activeMatchIndex={search.activeMatchIndex}
-          onSelectPreviousMatch={search.selectPreviousMatch}
-          onSelectNextMatch={search.selectNextMatch}
+          activeMatchIndex={navigation.activeMatchIndex}
+          onSelectPreviousMatch={navigation.selectPreviousMatch}
+          onSelectNextMatch={navigation.selectNextMatch}
           nbtFileState={nbtFileState}
         />
 
@@ -56,7 +62,7 @@ export default function NodeBrowser({
           selectedNode={selectedNode}
           onSelectNode={onSelectNode}
           matchedIds={search.matchedIds}
-          scrollRequest={search.scrollRequest}
+          scrollRequest={navigation.scrollRequest}
         />
       </div>
     </main>
