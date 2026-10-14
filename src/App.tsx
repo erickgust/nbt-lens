@@ -6,24 +6,32 @@ import NodeListToolbar from "./components/NodeListToolbar";
 import NodeInspector from "./components/NodeInspector";
 import SearchField from "./components/SearchField";
 import { useNbtFile } from "./hooks/useNbtFile";
-import { useNodeBrowser } from "./hooks/useNodeBrowser";
+import { useNodeSearch } from "./hooks/useNodeSearch";
+import { useNodeTree } from "./hooks/useNodeTree";
 
 function App() {
   const { nbtFileState, readFile } = useNbtFile();
-  const root = nbtFileState.root;
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const browser = useNodeBrowser(root);
+  const tree = useNodeTree();
+  const search = useNodeSearch({
+    rows: tree.allNodes,
+    revealNode: tree.revealNode,
+  });
 
   function openFilePicker() {
     fileInputRef.current?.click();
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     if (!file) return;
 
-    readFile(file);
     event.currentTarget.value = "";
+    const root = await readFile(file);
+    if (!root) return;
+
+    tree.loadRoot(root);
+    search.reset();
   }
 
   return (
@@ -38,7 +46,7 @@ function App() {
         onChange={handleFileChange}
       />
 
-      {root ? (
+      {tree.root ? (
         <div className="min-h-0 flex-1 flex">
           <main
             aria-labelledby="nodes-heading"
@@ -49,36 +57,36 @@ function App() {
             </h2>
 
             <SearchField
-              value={browser.searchQuery}
-              onChange={browser.setSearchQuery}
-              onSelectPreviousMatch={browser.selectPreviousMatch}
-              onSelectNextMatch={browser.selectNextMatch}
+              value={search.query}
+              onChange={search.setQuery}
+              onSelectPreviousMatch={search.selectPreviousMatch}
+              onSelectNextMatch={search.selectNextMatch}
             />
 
             <div className="min-h-0 flex flex-col flex-1">
               <NodeListToolbar
-                totalNodeCount={browser.allNodes.length}
-                isSearching={browser.normalizedQuery.length > 0}
-                matchCount={browser.searchResults.length}
-                activeMatchIndex={browser.activeMatchIndex}
-                onSelectPreviousMatch={browser.selectPreviousMatch}
-                onSelectNextMatch={browser.selectNextMatch}
+                totalNodeCount={tree.allNodes.length}
+                isSearching={search.normalizedQuery.length > 0}
+                matchCount={search.results.length}
+                activeMatchIndex={search.activeMatchIndex}
+                onSelectPreviousMatch={search.selectPreviousMatch}
+                onSelectNextMatch={search.selectNextMatch}
                 nbtFileState={nbtFileState}
               />
 
               <NodeList
-                key={root.id}
-                rows={browser.visibleNodes}
-                selectedNode={browser.selectedNode}
-                onSelectNode={browser.selectNode}
-                matchedIds={browser.matchedIds}
-                scrollRequest={browser.scrollRequest}
+                key={tree.root.id}
+                rows={tree.visibleNodes}
+                selectedNode={tree.selectedNode}
+                onSelectNode={tree.selectNode}
+                matchedIds={search.matchedIds}
+                scrollRequest={search.scrollRequest}
               />
             </div>
           </main>
 
-          {browser.selectedNode && (
-            <NodeInspector selectedNode={browser.selectedNode} />
+          {tree.selectedNode && (
+            <NodeInspector selectedNode={tree.selectedNode} />
           )}
         </div>
       ) : (

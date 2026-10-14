@@ -20,7 +20,7 @@ export function useNbtFile() {
   });
   const fileReadIdRef = useRef(0);
 
-  async function readFile(file: File) {
+  async function readFile(file: File): Promise<NbtNode | null> {
     const readId = ++fileReadIdRef.current;
 
     try {
@@ -31,7 +31,7 @@ export function useNbtFile() {
       }));
       const buffer = await file.arrayBuffer();
 
-      if (readId !== fileReadIdRef.current) return;
+      if (readId !== fileReadIdRef.current) return null;
 
       if (buffer.byteLength !== file.size) {
         throw new Error(
@@ -43,15 +43,16 @@ export function useNbtFile() {
       const root = await parseNbtFile(buffer);
       const t1 = performance.now();
 
-      if (readId !== fileReadIdRef.current) return;
+      if (readId !== fileReadIdRef.current) return null;
       setNbtFileState({
         status: "success",
         file,
         root,
         parseDurationMs: t1 - t0,
       });
+      return root;
     } catch {
-      if (readId !== fileReadIdRef.current) return;
+      if (readId !== fileReadIdRef.current) return null;
 
       setNbtFileState((current) => ({
         status: "error",
@@ -59,6 +60,7 @@ export function useNbtFile() {
         message: "Failed to read or parse the file.",
         root: current.root,
       }));
+      return null;
     }
   }
 
