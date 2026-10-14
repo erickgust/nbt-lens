@@ -21,7 +21,6 @@ type SearchState = {
 };
 
 type SearchAction =
-  | { type: "reset" }
   | { type: "queryChanged"; query: string }
   | { type: "searchCompletedWithoutMatches" }
   | {
@@ -39,8 +38,6 @@ const initialState: SearchState = {
 
 function searchReducer(state: SearchState, action: SearchAction): SearchState {
   switch (action.type) {
-    case "reset":
-      return initialState;
     case "queryChanged":
       return { ...state, query: action.query };
     case "searchCompletedWithoutMatches":
@@ -102,10 +99,6 @@ export function useNodeSearch({ rows, revealNode }: UseNodeSearchOptions) {
     dispatch({ type: "queryChanged", query });
   }, []);
 
-  const reset = useCallback(() => {
-    dispatch({ type: "reset" });
-  }, []);
-
   const selectRelativeMatch = useCallback(
     (offset: -1 | 1) => {
       if (results.length === 0) return;
@@ -133,7 +126,6 @@ export function useNodeSearch({ rows, revealNode }: UseNodeSearchOptions) {
     activeMatchIndex: state.activeMatchIndex,
     scrollRequest: state.scrollRequest,
     setQuery,
-    reset,
     selectPreviousMatch,
     selectNextMatch,
   };
