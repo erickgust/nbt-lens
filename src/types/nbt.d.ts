@@ -3,7 +3,6 @@ type NbtContainerType = "List" | "Compound";
 type NbtNodeBase = {
   id: string;
   name: string;
-  sizeBytes: number | null;
 };
 
 type NbtContainerNode = NbtNodeBase & {

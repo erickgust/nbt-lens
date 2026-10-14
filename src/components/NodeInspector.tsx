@@ -1,5 +1,5 @@
 import type { FlattenedNbtNode } from "../types/nbt";
-import { formatSize, getNodeDisplayValue } from "../utils/format";
+import { getNodeDisplayValue } from "../utils/format";
 
 type NodeInspectorProps = {
   selectedNode: FlattenedNbtNode;
@@ -44,10 +44,6 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
         <dt>Value</dt>
         <dd className="font-mono text-zinc-900 whitespace-pre-wrap wrap-anywhere">
           {getNodeDisplayValue(selectedNode.node)}
-        </dd>
-        <dt>Size</dt>
-        <dd className="font-mono text-zinc-900">
-          {formatSize(selectedNode.node.sizeBytes)}
         </dd>
       </dl>
 

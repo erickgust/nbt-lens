@@ -15,7 +15,6 @@ function normalizeTag(name: string, value: unknown): NbtNode {
   const base = {
     id: crypto.randomUUID(),
     name,
-    sizeBytes: null,
   };
 
   if (
