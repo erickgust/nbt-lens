@@ -1,13 +1,12 @@
 import { useDeferredValue, useMemo, useState } from "react";
-import type { FlattenedNbtNode } from "../types/nbt";
+import type { IndexedNbtRow } from "../types/nbt";
 import { searchNodes } from "../utils/searchNodes";
 
-export function useNodeSearch(rows: FlattenedNbtNode[]) {
+export function useNodeSearch(rows: readonly IndexedNbtRow[]) {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
-  const normalizedQuery = query.trim()
-    ? deferredQuery.trim().toLowerCase()
-    : "";
+  const normalizedQuery = deferredQuery.trim().toLowerCase();
+  const isPending = query.trim().toLowerCase() !== normalizedQuery;
 
   const results = useMemo(
     () => searchNodes(rows, normalizedQuery),
@@ -21,6 +20,7 @@ export function useNodeSearch(rows: FlattenedNbtNode[]) {
   return {
     query,
     normalizedQuery,
+    isPending,
     results,
     matchedIds,
     setQuery,
