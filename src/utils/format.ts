@@ -17,11 +17,7 @@ export const numberFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
-export function formatSize(sizeBytes: number | null) {
-  if (sizeBytes === null) {
-    return "-";
-  }
-
+export function formatSize(sizeBytes: number) {
   const KB = 1024;
   const MB = KB * 1024;
 
