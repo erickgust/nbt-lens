@@ -51,5 +51,4 @@ export type NbtTreeModel = {
   root: NbtNode;
   rows: readonly IndexedNbtRow[];
   rowById: ReadonlyMap<string, IndexedNbtRow>;
-  indexById: ReadonlyMap<string, number>;
 };
