@@ -1,88 +1,77 @@
-import { useCallback, useLayoutEffect, useReducer, useRef } from "react";
+import { useCallback, useReducer, useRef } from "react";
 import type { ScrollRequest } from "../types/browser";
-import type { FlattenedNbtNode } from "../types/nbt";
-import { getAncestorIds, type SearchMatch } from "../utils/searchNodes";
+import type { SearchMatch } from "../utils/searchNodes";
 
 type SearchNavigationState = {
-  activeMatchIndex: number;
+  activeMatchIndex: number | null;
   scrollRequest: ScrollRequest | null;
 };
 
 type SearchNavigationAction =
-  | { type: "matchesCleared" }
-  | {
-      type: "matchSelected";
-      index: number;
-      nodeId: string;
-      requestId: number;
-    };
+  | { type: "reset" }
+  | { type: "matchSelected"; index: number; request: ScrollRequest };
 
 const initialState: SearchNavigationState = {
-  activeMatchIndex: 0,
+  activeMatchIndex: null,
   scrollRequest: null,
 };
 
-function navigationReducer(
+export function navigationReducer(
   _state: SearchNavigationState,
   action: SearchNavigationAction,
 ): SearchNavigationState {
   switch (action.type) {
-    case "matchesCleared":
+    case "reset":
       return initialState;
     case "matchSelected":
       return {
         activeMatchIndex: action.index,
-        scrollRequest: {
-          nodeId: action.nodeId,
-          requestId: action.requestId,
-        },
+        scrollRequest: action.request,
       };
   }
 }
 
 type UseSearchNavigationOptions = {
-  rows: FlattenedNbtNode[];
-  matches: SearchMatch[];
-  revealNode: (nodeId: string, ancestorIds: string[]) => void;
+  matches: readonly SearchMatch[];
+  revealNode: (nodeId: string, ancestorIds: readonly string[]) => void;
 };
 
 export function useSearchNavigation({
-  rows,
   matches,
   revealNode,
 }: UseSearchNavigationOptions) {
   const [state, dispatch] = useReducer(navigationReducer, initialState);
   const requestIdRef = useRef(0);
 
-  const selectMatch = useCallback(
-    (match: SearchMatch, index: number) => {
-      revealNode(match.row.node.id, getAncestorIds(rows, match.index));
-      dispatch({
-        type: "matchSelected",
-        index,
-        nodeId: match.row.node.id,
-        requestId: ++requestIdRef.current,
-      });
-    },
-    [revealNode, rows],
-  );
-
-  useLayoutEffect(() => {
-    const firstMatch = matches[0];
-    if (firstMatch) selectMatch(firstMatch, 0);
-    else dispatch({ type: "matchesCleared" });
-  }, [matches, selectMatch]);
-
   const selectRelativeMatch = useCallback(
     (offset: -1 | 1) => {
       if (matches.length === 0) return;
+
       const index =
-        (state.activeMatchIndex + offset + matches.length) % matches.length;
-      selectMatch(matches[index], index);
+        state.activeMatchIndex === null
+          ? offset === 1
+            ? 0
+            : matches.length - 1
+          : (state.activeMatchIndex + offset + matches.length) % matches.length;
+      const match = matches[index];
+      if (!match) return;
+
+      revealNode(match.row.node.id, match.row.ancestorIds);
+      dispatch({
+        type: "matchSelected",
+        index,
+        request: {
+          nodeId: match.row.node.id,
+          requestId: ++requestIdRef.current,
+        },
+      });
     },
-    [matches, selectMatch, state.activeMatchIndex],
+    [matches, revealNode, state.activeMatchIndex],
   );
 
+  const resetNavigation = useCallback(() => {
+    dispatch({ type: "reset" });
+  }, []);
   const selectPreviousMatch = useCallback(
     () => selectRelativeMatch(-1),
     [selectRelativeMatch],
@@ -95,6 +84,7 @@ export function useSearchNavigation({
   return {
     activeMatchIndex: state.activeMatchIndex,
     scrollRequest: state.scrollRequest,
+    resetNavigation,
     selectPreviousMatch,
     selectNextMatch,
   };
