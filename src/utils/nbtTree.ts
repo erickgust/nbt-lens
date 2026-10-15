@@ -1,52 +1,90 @@
-import type { FlattenedNbtNode, NbtNode } from "../types/nbt";
+import type {
+  IndexedNbtRow,
+  NbtNode,
+  NbtTreeModel,
+  VisibleNbtRow,
+} from "../types/nbt";
 import { isContainer } from "./isContainer";
 
-export function flattenNodes(
-  node: NbtNode,
-  depth = 0,
-  parentPath = "root",
-): FlattenedNbtNode[] {
-  const rows: FlattenedNbtNode[] = [];
+function getNormalizedValue(node: NbtNode): string | null {
+  if (isContainer(node) || ArrayBuffer.isView(node.value)) return null;
+  return String(node.value).toLowerCase();
+}
 
-  function visit(node: NbtNode, depth: number, parentPath: string): void {
-    const path = `${parentPath}.${node.name}`;
+export function formatNodePath(pathSegments: readonly string[]): string {
+  return pathSegments.join(".");
+}
 
-    rows.push({ node, depth, path });
+export function createNbtTreeModel(root: NbtNode): NbtTreeModel {
+  const rows: IndexedNbtRow[] = [];
+  const rowById = new Map<string, IndexedNbtRow>();
 
-    if (isContainer(node)) {
-      node.children.forEach((child) => visit(child, depth + 1, path));
-    }
+  function visit(
+    node: NbtNode,
+    depth: number,
+    ancestorIds: readonly string[],
+    parentPath: readonly string[],
+    positionInSet: number,
+    setSize: number,
+  ): void {
+    const pathSegments = [...parentPath, node.name];
+    const row: IndexedNbtRow = {
+      node,
+      depth,
+      ancestorIds,
+      pathSegments,
+      positionInSet,
+      setSize,
+      normalizedName: node.name.toLowerCase(),
+      normalizedPath: formatNodePath(pathSegments).toLowerCase(),
+      normalizedValue: getNormalizedValue(node),
+    };
+
+    rowById.set(node.id, row);
+    rows.push(row);
+
+    if (!isContainer(node)) return;
+
+    const childAncestorIds = [...ancestorIds, node.id];
+    node.children.forEach((child, index) => {
+      visit(
+        child,
+        depth + 1,
+        childAncestorIds,
+        pathSegments,
+        index + 1,
+        node.children.length,
+      );
+    });
   }
 
-  visit(node, depth, parentPath);
-  return rows;
+  visit(root, 0, [], [], 1, 1);
+  return { root, rows, rowById };
 }
 
 export function getVisibleNodes(
-  node: NbtNode,
-  expandedIds: Set<string>,
-  depth = 0,
-  parentPath = "root",
-): FlattenedNbtNode[] {
-  const rows: FlattenedNbtNode[] = [];
+  model: NbtTreeModel,
+  expandedIds: ReadonlySet<string>,
+): VisibleNbtRow[] {
+  const visibleRows: VisibleNbtRow[] = [];
+  let collapsedDepth: number | null = null;
 
-  function visit(node: NbtNode, depth: number, parentPath: string): void {
-    const path = `${parentPath}.${node.name}`;
-    const hasChildren = isContainer(node) && node.children.length > 0;
-    const expanded = hasChildren && expandedIds.has(node.id);
+  for (const row of model.rows) {
+    if (collapsedDepth !== null) {
+      if (row.depth > collapsedDepth) continue;
+      collapsedDepth = null;
+    }
 
-    rows.push({
-      node,
-      depth,
-      path,
-      expanded: hasChildren ? expanded : undefined,
-    });
+    const hasChildren = isContainer(row.node) && row.node.children.length > 0;
+    if (!hasChildren) {
+      visibleRows.push(row);
+      continue;
+    }
 
-    if (!expanded || !isContainer(node)) return;
-
-    node.children.forEach((child) => visit(child, depth + 1, path));
+    const expanded = expandedIds.has(row.node.id);
+    visibleRows.push({ ...row, expanded });
+    if (!expanded) collapsedDepth = row.depth;
   }
 
-  visit(node, depth, parentPath);
-  return rows;
+  return visibleRows;
 }
