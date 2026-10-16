@@ -1,34 +1,60 @@
-import type { NbtFileState } from "../hooks/useNbtFile";
+import { useCallback } from "react";
+import type { DocumentState } from "../hooks/useNbtDocument";
 import { useNodeSearch } from "../hooks/useNodeSearch";
 import { useSearchNavigation } from "../hooks/useSearchNavigation";
-import type { FlattenedNbtNode } from "../types/nbt";
+import type {
+  NbtTreeModel,
+  VisibleNbtRow,
+} from "../types/nbt";
 import NodeList from "./NodeList";
 import NodeListToolbar from "./NodeListToolbar";
 import SearchField from "./SearchField";
 
 type NodeBrowserProps = {
-  rows: FlattenedNbtNode[];
-  allRows: FlattenedNbtNode[];
-  selectedNode: FlattenedNbtNode | null;
-  onSelectNode: (row: FlattenedNbtNode) => void;
-  onRevealNode: (nodeId: string, ancestorIds: string[]) => void;
-  nbtFileState: NbtFileState;
+  documentId: string;
+  model: NbtTreeModel;
+  rows: readonly VisibleNbtRow[];
+  visibleIndexById: ReadonlyMap<string, number>;
+  selectedNodeId: string;
+  onSelectNode: (nodeId: string) => void;
+  onToggleNode: (nodeId: string) => void;
+  onRevealNode: (nodeId: string, ancestorIds: readonly string[]) => void;
+  documentState: DocumentState;
 };
 
 export default function NodeBrowser({
+  documentId,
+  model,
   rows,
-  allRows,
-  selectedNode,
+  visibleIndexById,
+  selectedNodeId,
   onSelectNode,
+  onToggleNode,
   onRevealNode,
-  nbtFileState,
+  documentState,
 }: NodeBrowserProps) {
-  const search = useNodeSearch(allRows);
+  const search = useNodeSearch(model.rows);
   const navigation = useSearchNavigation({
-    rows: allRows,
     matches: search.results,
     revealNode: onRevealNode,
   });
+  const setQuery = search.setQuery;
+  const resetNavigation = navigation.resetNavigation;
+  const navigateToPreviousMatch = navigation.selectPreviousMatch;
+  const navigateToNextMatch = navigation.selectNextMatch;
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setQuery(value);
+      resetNavigation();
+    },
+    [resetNavigation, setQuery],
+  );
+  const selectPreviousMatch = useCallback(() => {
+    if (!search.isPending) navigateToPreviousMatch();
+  }, [navigateToPreviousMatch, search.isPending]);
+  const selectNextMatch = useCallback(() => {
+    if (!search.isPending) navigateToNextMatch();
+  }, [navigateToNextMatch, search.isPending]);
 
   return (
     <main
@@ -41,28 +67,33 @@ export default function NodeBrowser({
 
       <SearchField
         value={search.query}
-        onChange={search.setQuery}
-        onSelectPreviousMatch={navigation.selectPreviousMatch}
-        onSelectNextMatch={navigation.selectNextMatch}
+        onChange={handleSearchChange}
+        onSelectPreviousMatch={selectPreviousMatch}
+        onSelectNextMatch={selectNextMatch}
       />
 
       <div className="min-h-0 flex flex-col flex-1">
         <NodeListToolbar
-          totalNodeCount={allRows.length}
+          totalNodeCount={model.rows.length}
           isSearching={search.normalizedQuery.length > 0}
+          isSearchPending={search.isPending}
           matchCount={search.results.length}
           activeMatchIndex={navigation.activeMatchIndex}
-          onSelectPreviousMatch={navigation.selectPreviousMatch}
-          onSelectNextMatch={navigation.selectNextMatch}
-          nbtFileState={nbtFileState}
+          onSelectPreviousMatch={selectPreviousMatch}
+          onSelectNextMatch={selectNextMatch}
+          documentState={documentState}
         />
 
         <NodeList
+          documentId={documentId}
           rows={rows}
-          selectedNode={selectedNode}
+          visibleIndexById={visibleIndexById}
+          selectedNodeId={selectedNodeId}
           onSelectNode={onSelectNode}
+          onToggleNode={onToggleNode}
           matchedIds={search.matchedIds}
           scrollRequest={navigation.scrollRequest}
+          isBusy={documentState.status === "loading"}
         />
       </div>
     </main>
