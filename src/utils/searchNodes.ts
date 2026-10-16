@@ -7,21 +7,20 @@ function getSearchRank(row: IndexedNbtRow, query: string): 0 | 1 | 2 | null {
   return row.normalizedValue?.includes(query) ? 2 : null;
 }
 
-export type SearchMatch = {
-  row: IndexedNbtRow;
-  index: number;
-};
-
 export function searchNodes(
   rows: readonly IndexedNbtRow[],
   query: string,
-): SearchMatch[] {
+): IndexedNbtRow[] {
   if (!query) return [];
 
-  const buckets: [SearchMatch[], SearchMatch[], SearchMatch[]] = [[], [], []];
-  rows.forEach((row, index) => {
+  const buckets: [IndexedNbtRow[], IndexedNbtRow[], IndexedNbtRow[]] = [
+    [],
+    [],
+    [],
+  ];
+  rows.forEach((row) => {
     const rank = getSearchRank(row, query);
-    if (rank !== null) buckets[rank].push({ row, index });
+    if (rank !== null) buckets[rank].push(row);
   });
 
   return buckets.flat();

@@ -6,13 +6,13 @@ describe("searchNodes", () => {
   it("ranks exact names, partial names, then paths and values", () => {
     const model = createTestModel();
     const results = searchNodes(model.rows, "count");
-    expect(results.map(({ row }) => row.node.name)).toEqual(["Count"]);
+    expect(results.map((row) => row.node.name)).toEqual(["Count"]);
 
     const valueResults = searchNodes(model.rows, "stone");
-    expect(valueResults.map(({ row }) => row.node.id)).toEqual(["5"]);
+    expect(valueResults.map((row) => row.node.id)).toEqual(["5"]);
 
     const pathResults = searchNodes(model.rows, "inventory.[0]");
-    expect(pathResults.map(({ row }) => row.node.id)).toEqual(["3", "4"]);
+    expect(pathResults.map((row) => row.node.id)).toEqual(["3", "4"]);
   });
 
   it("returns no results for an empty query", () => {

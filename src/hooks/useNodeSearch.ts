@@ -13,7 +13,7 @@ export function useNodeSearch(rows: readonly IndexedNbtRow[]) {
     [rows, normalizedQuery],
   );
   const matchedIds = useMemo(
-    () => new Set(results.map(({ row }) => row.node.id)),
+    () => new Set(results.map((row) => row.node.id)),
     [results],
   );
 
