@@ -1,38 +1,19 @@
-import { useCallback, useReducer, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ScrollRequest } from "../types/browser";
-import type { SearchMatch } from "../utils/searchNodes";
+import type { IndexedNbtRow } from "../types/nbt";
 
 type SearchNavigationState = {
   activeMatchIndex: number | null;
   scrollRequest: ScrollRequest | null;
 };
 
-type SearchNavigationAction =
-  | { type: "reset" }
-  | { type: "matchSelected"; index: number; request: ScrollRequest };
-
 const initialState: SearchNavigationState = {
   activeMatchIndex: null,
   scrollRequest: null,
 };
 
-export function navigationReducer(
-  _state: SearchNavigationState,
-  action: SearchNavigationAction,
-): SearchNavigationState {
-  switch (action.type) {
-    case "reset":
-      return initialState;
-    case "matchSelected":
-      return {
-        activeMatchIndex: action.index,
-        scrollRequest: action.request,
-      };
-  }
-}
-
 type UseSearchNavigationOptions = {
-  matches: readonly SearchMatch[];
+  matches: readonly IndexedNbtRow[];
   revealNode: (nodeId: string, ancestorIds: readonly string[]) => void;
 };
 
@@ -40,7 +21,7 @@ export function useSearchNavigation({
   matches,
   revealNode,
 }: UseSearchNavigationOptions) {
-  const [state, dispatch] = useReducer(navigationReducer, initialState);
+  const [state, setState] = useState(initialState);
   const requestIdRef = useRef(0);
 
   const selectRelativeMatch = useCallback(
@@ -56,12 +37,11 @@ export function useSearchNavigation({
       const match = matches[index];
       if (!match) return;
 
-      revealNode(match.row.node.id, match.row.ancestorIds);
-      dispatch({
-        type: "matchSelected",
-        index,
-        request: {
-          nodeId: match.row.node.id,
+      revealNode(match.node.id, match.ancestorIds);
+      setState({
+        activeMatchIndex: index,
+        scrollRequest: {
+          nodeId: match.node.id,
           requestId: ++requestIdRef.current,
         },
       });
@@ -70,7 +50,7 @@ export function useSearchNavigation({
   );
 
   const resetNavigation = useCallback(() => {
-    dispatch({ type: "reset" });
+    setState(initialState);
   }, []);
   const selectPreviousMatch = useCallback(
     () => selectRelativeMatch(-1),
