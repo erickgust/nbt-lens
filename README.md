@@ -1,32 +1,42 @@
-# React + TypeScript + Vite
+# NBT Lens
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+NBT Lens is a read-only Minecraft NBT browser built with React, TypeScript,
+Vite, and `nbtify`. It opens `.nbt` and `.dat` files, searches their keys and
+values, and presents the document as a virtualized tree.
 
-Currently, two official plugins are available:
+Files never leave the browser. Decompression, parsing, normalization, and
+indexing all happen locally in a Web Worker.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Development
 
-## React Compiler
+Install [Bun](https://bun.sh/) and run:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+bun install
+bun run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+React Scan loads automatically in the development server for render profiling.
+It is excluded from production builds.
+
+Useful commands:
+
+```sh
+bun run lint
+bun run test
+bun run test:coverage
+bun run benchmark
+bun run build
+bun run check
+```
+
+## Architecture
+
+- `useNbtDocument` owns the atomic file-loading lifecycle and preserves the
+  current document when a replacement fails.
+- The parser worker converts `nbtify` output into a normalized, indexed tree.
+- The workspace owns per-document selection, expansion, and search state.
+- TanStack Virtual renders only the currently visible portion of the tree.
+
+The application is currently an inspector only; editing and saving NBT files
+are outside its scope.
