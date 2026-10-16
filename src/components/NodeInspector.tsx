@@ -1,8 +1,9 @@
-import type { FlattenedNbtNode } from "../types/nbt";
+import type { IndexedNbtRow } from "../types/nbt";
 import { getNodeDisplayValue } from "../utils/format";
+import { formatNodePath } from "../utils/nbtTree";
 
 type NodeInspectorProps = {
-  selectedNode: FlattenedNbtNode;
+  selectedNode: IndexedNbtRow;
 };
 
 export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
@@ -30,20 +31,18 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
         id="details-heading"
         className="font-medium mb-1 text-base text-zinc-900 wrap-anywhere"
       >
-        {selectedNode.node.name}
+        {node.name}
       </h2>
       <p className="text-zinc-600 text-xs font-mono wrap-anywhere">
-        {selectedNode.path}
+        {formatNodePath(selectedNode.pathSegments)}
       </p>
 
       <dl className="mt-6 grid grid-cols-[80px_minmax(0,1fr)] gap-3 text-[13px]">
         <dt>Type</dt>
-        <dd className="font-mono text-zinc-900">
-          {selectedNode.node.nodeType}
-        </dd>
+        <dd className="font-mono text-zinc-900">{node.nodeType}</dd>
         <dt>Value</dt>
         <dd className="font-mono text-zinc-900 whitespace-pre-wrap wrap-anywhere">
-          {getNodeDisplayValue(selectedNode.node)}
+          {getNodeDisplayValue(node)}
         </dd>
       </dl>
 
