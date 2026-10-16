@@ -1,34 +1,31 @@
 import { useRef, type ChangeEvent } from "react";
+import DocumentWorkspace from "./components/DocumentWorkspace";
 import EmptyState from "./components/EmptyState";
 import FileHeader from "./components/FileHeader";
-import NodeBrowser from "./components/NodeBrowser";
-import NodeInspector from "./components/NodeInspector";
-import { useNbtFile } from "./hooks/useNbtFile";
-import { useNodeTree } from "./hooks/useNodeTree";
+import { useNbtDocument } from "./hooks/useNbtDocument";
 
 function App() {
-  const { nbtFileState, readFile } = useNbtFile();
+  const { documentState, openFile } = useNbtDocument();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const tree = useNodeTree();
 
   function openFilePicker() {
     fileInputRef.current?.click();
   }
 
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     if (!file) return;
 
     event.currentTarget.value = "";
-    const root = await readFile(file);
-    if (!root) return;
-
-    tree.loadRoot(root);
+    void openFile(file);
   }
 
   return (
     <div className="min-h-0 text-sm text-zinc-600 flex flex-col flex-1">
-      <FileHeader nbtFileState={nbtFileState} onOpenFile={openFilePicker} />
+      <FileHeader
+        documentState={documentState}
+        onOpenFile={openFilePicker}
+      />
       <input
         ref={fileInputRef}
         type="file"
@@ -38,24 +35,17 @@ function App() {
         onChange={handleFileChange}
       />
 
-      {tree.root ? (
-        <div className="min-h-0 flex-1 flex">
-          <NodeBrowser
-            key={tree.root.id}
-            rows={tree.visibleNodes}
-            allRows={tree.allNodes}
-            selectedNode={tree.selectedNode}
-            onSelectNode={tree.selectNode}
-            onRevealNode={tree.revealNode}
-            nbtFileState={nbtFileState}
-          />
-
-          {tree.selectedNode && (
-            <NodeInspector selectedNode={tree.selectedNode} />
-          )}
-        </div>
+      {documentState.current ? (
+        <DocumentWorkspace
+          key={documentState.current.id}
+          document={documentState.current}
+          documentState={documentState}
+        />
       ) : (
-        <EmptyState nbtFileState={nbtFileState} onOpenFile={openFilePicker} />
+        <EmptyState
+          documentState={documentState}
+          onOpenFile={openFilePicker}
+        />
       )}
     </div>
   );
