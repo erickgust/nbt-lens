@@ -1,101 +1,106 @@
 import { useCallback, useMemo, useReducer } from "react";
-import type { FlattenedNbtNode, NbtNode } from "../types/nbt";
-import { flattenNodes, getVisibleNodes } from "../utils/nbtTree";
+import type { NbtTreeModel } from "../types/nbt";
+import { getVisibleNodes } from "../utils/nbtTree";
 
-type TreeState = {
-  root: NbtNode | null;
-  selectedNodeId: string | null;
-  expandedIds: Set<string>;
+export type TreeState = {
+  selectedNodeId: string;
+  expandedIds: ReadonlySet<string>;
 };
 
-type TreeAction =
-  | { type: "rootLoaded"; root: NbtNode }
-  | { type: "nodeSelected"; row: FlattenedNbtNode }
-  | { type: "nodeRevealed"; nodeId: string; ancestorIds: string[] };
+export type TreeAction =
+  | { type: "nodeSelected"; nodeId: string }
+  | {
+      type: "nodeToggled";
+      nodeId: string;
+      selectedNodeId: string | null;
+    }
+  | { type: "nodeRevealed"; nodeId: string; ancestorIds: readonly string[] };
 
-const initialState: TreeState = {
-  root: null,
-  selectedNodeId: null,
-  expandedIds: new Set(),
-};
+export function createInitialTreeState(rootId: string): TreeState {
+  return {
+    selectedNodeId: rootId,
+    expandedIds: new Set([rootId]),
+  };
+}
 
-function addIds(current: Set<string>, ids: string[]) {
+function addIds(
+  current: ReadonlySet<string>,
+  ids: readonly string[],
+): ReadonlySet<string> {
   if (ids.every((id) => current.has(id))) return current;
   return new Set([...current, ...ids]);
 }
 
-function treeReducer(state: TreeState, action: TreeAction): TreeState {
+export function treeReducer(state: TreeState, action: TreeAction): TreeState {
   switch (action.type) {
-    case "rootLoaded":
-      return {
-        root: action.root,
-        selectedNodeId: action.root.id,
-        expandedIds: new Set([action.root.id]),
-      };
-    case "nodeSelected": {
-      const nodeId = action.row.node.id;
-
-      if (action.row.expanded === undefined) {
-        return { ...state, selectedNodeId: nodeId };
-      }
-
+    case "nodeSelected":
+      return { ...state, selectedNodeId: action.nodeId };
+    case "nodeToggled": {
       const expandedIds = new Set(state.expandedIds);
-      if (expandedIds.has(nodeId)) {
-        expandedIds.delete(nodeId);
-      } else {
-        expandedIds.add(nodeId);
-      }
-
+      if (expandedIds.has(action.nodeId)) expandedIds.delete(action.nodeId);
+      else expandedIds.add(action.nodeId);
       return {
-        ...state,
-        selectedNodeId: nodeId,
+        selectedNodeId: action.selectedNodeId ?? state.selectedNodeId,
         expandedIds,
       };
     }
     case "nodeRevealed":
       return {
-        ...state,
         selectedNodeId: action.nodeId,
         expandedIds: addIds(state.expandedIds, action.ancestorIds),
       };
   }
 }
 
-export function useNodeTree() {
-  const [state, dispatch] = useReducer(treeReducer, initialState);
-
-  const allNodes = useMemo(
-    () => (state.root ? flattenNodes(state.root) : []),
-    [state.root],
+export function useNodeTree(model: NbtTreeModel) {
+  const [state, dispatch] = useReducer(
+    treeReducer,
+    model.root.id,
+    createInitialTreeState,
   );
+
   const visibleNodes = useMemo(
-    () => (state.root ? getVisibleNodes(state.root, state.expandedIds) : []),
-    [state.root, state.expandedIds],
+    () => getVisibleNodes(model, state.expandedIds),
+    [model, state.expandedIds],
   );
-  const selectedNode = useMemo(
-    () => allNodes.find((row) => row.node.id === state.selectedNodeId) ?? null,
-    [allNodes, state.selectedNodeId],
+  const visibleIndexById = useMemo(
+    () =>
+      new Map(visibleNodes.map((row, index) => [row.node.id, index] as const)),
+    [visibleNodes],
   );
+  const selectedNode = model.rowById.get(state.selectedNodeId) ?? null;
 
-  const loadRoot = useCallback((root: NbtNode) => {
-    dispatch({ type: "rootLoaded", root });
+  const selectNode = useCallback((nodeId: string) => {
+    dispatch({ type: "nodeSelected", nodeId });
   }, []);
-
-  const selectNode = useCallback((row: FlattenedNbtNode) => {
-    dispatch({ type: "nodeSelected", row });
-  }, []);
-
-  const revealNode = useCallback((nodeId: string, ancestorIds: string[]) => {
-    dispatch({ type: "nodeRevealed", nodeId, ancestorIds });
-  }, []);
+  const toggleNode = useCallback(
+    (nodeId: string) => {
+      const selectedRow = model.rowById.get(state.selectedNodeId);
+      const hidesSelection =
+        state.expandedIds.has(nodeId) &&
+        selectedRow?.ancestorIds.includes(nodeId);
+      dispatch({
+        type: "nodeToggled",
+        nodeId,
+        selectedNodeId: hidesSelection ? nodeId : null,
+      });
+    },
+    [model.rowById, state.expandedIds, state.selectedNodeId],
+  );
+  const revealNode = useCallback(
+    (nodeId: string, ancestorIds: readonly string[]) => {
+      dispatch({ type: "nodeRevealed", nodeId, ancestorIds });
+    },
+    [],
+  );
 
   return {
-    root: state.root,
     selectedNode,
-    allNodes,
+    selectedNodeId: state.selectedNodeId,
     visibleNodes,
-    loadRoot,
+    visibleIndexById,
     selectNode,
+    toggleNode,
     revealNode,
   };
 }
