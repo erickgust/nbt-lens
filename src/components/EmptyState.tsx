@@ -1,13 +1,16 @@
 import { FileUp, LoaderCircle } from "lucide-react";
-import type { NbtFileState } from "../hooks/useNbtFile";
+import type { DocumentState } from "../hooks/useNbtDocument";
 
 type EmptyStateProps = {
-  nbtFileState: NbtFileState;
+  documentState: DocumentState;
   onOpenFile: () => void;
 };
 
-export default function EmptyState({ nbtFileState, onOpenFile }: EmptyStateProps) {
-  const isReading = nbtFileState.status === "reading";
+export default function EmptyState({
+  documentState,
+  onOpenFile,
+}: EmptyStateProps) {
+  const isReading = documentState.status === "loading";
 
   return (
     <main
@@ -28,14 +31,14 @@ export default function EmptyState({ nbtFileState, onOpenFile }: EmptyStateProps
           Open an .nbt or .dat file to explore its structure and values.
         </p>
 
-        {nbtFileState.status === "error" && (
+        {documentState.status === "error" && (
           <p role="alert" className="mt-4 text-red-600">
-            {nbtFileState.message} Choose an NBT file and try again.
+            {documentState.message} Choose an NBT file and try again.
           </p>
         )}
         {isReading && (
           <p role="status" className="mt-4">
-            Reading and parsing your file…
+            Reading and parsing {documentState.pendingFile.name}…
           </p>
         )}
 
@@ -52,7 +55,7 @@ export default function EmptyState({ nbtFileState, onOpenFile }: EmptyStateProps
           )}
           {isReading
             ? "Reading…"
-            : nbtFileState.status === "error"
+            : documentState.status === "error"
               ? "Try again"
               : "Open file"}
         </button>
