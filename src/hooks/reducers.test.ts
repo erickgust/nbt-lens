@@ -1,3 +1,4 @@
+import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   documentReducer,
@@ -7,6 +8,7 @@ import {
 import {
   createInitialTreeState,
   treeReducer,
+  useNodeTree,
 } from "./useNodeTree";
 import { createTestModel } from "../test/fixtures";
 
@@ -49,6 +51,7 @@ describe("documentReducer", () => {
 
 describe("treeReducer", () => {
   it("keeps selection and expansion as independent transitions", () => {
+    const model = createTestModel();
     const initial = createInitialTreeState("0");
     const selected = treeReducer(initial, {
       type: "nodeSelected",
@@ -57,7 +60,7 @@ describe("treeReducer", () => {
     const expanded = treeReducer(selected, {
       type: "nodeToggled",
       nodeId: "2",
-      selectedNodeId: null,
+      rowById: model.rowById,
     });
     const revealed = treeReducer(expanded, {
       type: "nodeRevealed",
@@ -72,5 +75,18 @@ describe("treeReducer", () => {
       selectedNodeId: "4",
       expandedIds: new Set(["0", "2", "3"]),
     });
+  });
+
+  it("keeps the toggle callback stable while reading current tree state", () => {
+    const model = createTestModel();
+    const { result } = renderHook(() => useNodeTree(model));
+    const toggleNode = result.current.toggleNode;
+
+    act(() => result.current.revealNode("4", ["0", "2", "3"]));
+    expect(result.current.toggleNode).toBe(toggleNode);
+
+    act(() => result.current.toggleNode("2"));
+    expect(result.current.toggleNode).toBe(toggleNode);
+    expect(result.current.selectedNodeId).toBe("2");
   });
 });

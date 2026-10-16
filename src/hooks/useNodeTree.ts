@@ -12,7 +12,7 @@ export type TreeAction =
   | {
       type: "nodeToggled";
       nodeId: string;
-      selectedNodeId: string | null;
+      rowById: NbtTreeModel["rowById"];
     }
   | { type: "nodeRevealed"; nodeId: string; ancestorIds: readonly string[] };
 
@@ -37,10 +37,14 @@ export function treeReducer(state: TreeState, action: TreeAction): TreeState {
       return { ...state, selectedNodeId: action.nodeId };
     case "nodeToggled": {
       const expandedIds = new Set(state.expandedIds);
+      const selectedRow = action.rowById.get(state.selectedNodeId);
+      const hidesSelection =
+        expandedIds.has(action.nodeId) &&
+        selectedRow?.ancestorIds.includes(action.nodeId);
       if (expandedIds.has(action.nodeId)) expandedIds.delete(action.nodeId);
       else expandedIds.add(action.nodeId);
       return {
-        selectedNodeId: action.selectedNodeId ?? state.selectedNodeId,
+        selectedNodeId: hidesSelection ? action.nodeId : state.selectedNodeId,
         expandedIds,
       };
     }
@@ -75,17 +79,13 @@ export function useNodeTree(model: NbtTreeModel) {
   }, []);
   const toggleNode = useCallback(
     (nodeId: string) => {
-      const selectedRow = model.rowById.get(state.selectedNodeId);
-      const hidesSelection =
-        state.expandedIds.has(nodeId) &&
-        selectedRow?.ancestorIds.includes(nodeId);
       dispatch({
         type: "nodeToggled",
         nodeId,
-        selectedNodeId: hidesSelection ? nodeId : null,
+        rowById: model.rowById,
       });
     },
-    [model.rowById, state.expandedIds, state.selectedNodeId],
+    [model.rowById],
   );
   const revealNode = useCallback(
     (nodeId: string, ancestorIds: readonly string[]) => {
