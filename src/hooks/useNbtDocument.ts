@@ -60,9 +60,7 @@ export function documentReducer(
 type WorkerFactory = () => Worker;
 
 type ActiveWorkerJob = {
-  requestId: number;
-  worker: Worker;
-  reject: (reason: Error) => void;
+  cancel: () => void;
 };
 
 const createParserWorker: WorkerFactory = () =>
@@ -79,12 +77,7 @@ export function useNbtDocument(workerFactory = createParserWorker) {
   const activeWorkerRef = useRef<ActiveWorkerJob | null>(null);
 
   const cancelActiveWorker = useCallback(() => {
-    const activeJob = activeWorkerRef.current;
-    if (!activeJob) return;
-
-    activeWorkerRef.current = null;
-    activeJob.worker.terminate();
-    activeJob.reject(new Error("Request superseded"));
+    activeWorkerRef.current?.cancel();
   }, []);
 
   useEffect(
@@ -100,29 +93,37 @@ export function useNbtDocument(workerFactory = createParserWorker) {
       const worker = workerFactory();
 
       return new Promise((resolve, reject) => {
-        activeWorkerRef.current = { requestId, worker, reject };
+        const finish = (settle: () => void) => {
+          if (activeWorkerRef.current !== job) return;
 
-        const finish = () => {
-          if (activeWorkerRef.current?.requestId === requestId) {
-            activeWorkerRef.current = null;
-          }
+          activeWorkerRef.current = null;
+          worker.onmessage = null;
+          worker.onerror = null;
+          worker.onmessageerror = null;
           worker.terminate();
+          settle();
         };
+        const fail = (reason: unknown) => finish(() => reject(reason));
+        const job: ActiveWorkerJob = {
+          cancel: () => fail(new Error("Request superseded")),
+        };
+        activeWorkerRef.current = job;
 
         worker.onmessage = (event: MessageEvent<ParseWorkerResponse>) => {
           if (event.data.requestId !== requestId) return;
 
-          finish();
-          if (event.data.type === "success") resolve(event.data.model);
-          else reject(new Error(event.data.message));
+          const response = event.data;
+          if (response.type === "success") {
+            finish(() => resolve(response.model));
+          } else {
+            fail(new Error(response.message));
+          }
         };
         worker.onerror = (event) => {
-          finish();
-          reject(new Error(event.message || "Parser worker failed"));
+          fail(new Error(event.message || "Parser worker failed"));
         };
         worker.onmessageerror = () => {
-          finish();
-          reject(new Error("Parser worker returned an unreadable response"));
+          fail(new Error("Parser worker returned an unreadable response"));
         };
 
         const request: ParseWorkerRequest = {
@@ -130,7 +131,11 @@ export function useNbtDocument(workerFactory = createParserWorker) {
           requestId,
           buffer,
         };
-        worker.postMessage(request, [buffer]);
+        try {
+          worker.postMessage(request, [buffer]);
+        } catch (error) {
+          fail(error);
+        }
       });
     },
     [workerFactory],
