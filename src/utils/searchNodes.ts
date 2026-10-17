@@ -1,5 +1,10 @@
 import type { IndexedNbtRow } from "../types/nbt";
 
+type SearchNodeResult = {
+  results: IndexedNbtRow[];
+  matchedIds: ReadonlySet<string>;
+};
+
 function getSearchRank(row: IndexedNbtRow, query: string): 0 | 1 | 2 | null {
   if (row.normalizedName === query) return 0;
   if (row.normalizedName.includes(query)) return 1;
@@ -10,8 +15,10 @@ function getSearchRank(row: IndexedNbtRow, query: string): 0 | 1 | 2 | null {
 export function searchNodes(
   rows: readonly IndexedNbtRow[],
   query: string,
-): IndexedNbtRow[] {
-  if (!query) return [];
+): SearchNodeResult {
+  const matchedIds = new Set<string>();
+
+  if (!query) return { results: [], matchedIds };
 
   const buckets: [IndexedNbtRow[], IndexedNbtRow[], IndexedNbtRow[]] = [
     [],
@@ -20,8 +27,11 @@ export function searchNodes(
   ];
   rows.forEach((row) => {
     const rank = getSearchRank(row, query);
-    if (rank !== null) buckets[rank].push(row);
+    if (rank !== null) {
+      buckets[rank].push(row);
+      matchedIds.add(row.node.id);
+    }
   });
 
-  return buckets.flat();
+  return { results: buckets.flat(), matchedIds };
 }

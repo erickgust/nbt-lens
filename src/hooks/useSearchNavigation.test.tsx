@@ -6,7 +6,10 @@ import { useSearchNavigation } from "./useSearchNavigation";
 
 describe("useSearchNavigation", () => {
   it("selects the first result, wraps, and resets without synchronization effects", () => {
-    const matches = searchNodes(createTestModel().rows, "inventory");
+    const { results: matches } = searchNodes(
+      createTestModel().rows,
+      "inventory",
+    );
     const revealNode = vi.fn();
     const { result } = renderHook(() =>
       useSearchNavigation({ matches, revealNode }),

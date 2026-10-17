@@ -6,13 +6,13 @@ import { searchNodes } from "./searchNodes";
 describe("searchNodes", () => {
   it("matches names, scalar values, and paths", () => {
     const model = createTestModel();
-    const results = searchNodes(model.rows, "count");
+    const { results } = searchNodes(model.rows, "count");
     expect(results.map((row) => row.node.name)).toEqual(["Count"]);
 
-    const valueResults = searchNodes(model.rows, "stone");
+    const { results: valueResults } = searchNodes(model.rows, "stone");
     expect(valueResults.map((row) => row.node.id)).toEqual(["6"]);
 
-    const pathResults = searchNodes(model.rows, "inventory.[0]");
+    const { results: pathResults } = searchNodes(model.rows, "inventory.[0]");
     expect(pathResults.map((row) => row.node.id)).toEqual(["3", "4"]);
   });
 
@@ -36,12 +36,28 @@ describe("searchNodes", () => {
       ],
     });
 
-    expect(searchNodes(model.rows, "count").map((row) => row.node.id)).toEqual([
-      "exact", "partial", "path", "value", "child",
+    const { results, matchedIds } = searchNodes(model.rows, "count");
+
+    expect(results.map((row) => row.node.id)).toEqual([
+      "exact",
+      "partial",
+      "path",
+      "value",
+      "child",
+    ]);
+    expect([...matchedIds]).toEqual([
+      "value",
+      "partial",
+      "exact",
+      "path",
+      "child",
     ]);
   });
 
   it("returns no results for an empty query", () => {
-    expect(searchNodes(createTestModel().rows, "")).toEqual([]);
+    expect(searchNodes(createTestModel().rows, "")).toEqual({
+      results: [],
+      matchedIds: new Set(),
+    });
   });
 });

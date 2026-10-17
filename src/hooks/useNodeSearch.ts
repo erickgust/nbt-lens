@@ -8,13 +8,9 @@ export function useNodeSearch(rows: readonly IndexedNbtRow[]) {
   const normalizedQuery = deferredQuery.trim().toLowerCase();
   const isPending = query.trim().toLowerCase() !== normalizedQuery;
 
-  const results = useMemo(
+  const { results, matchedIds } = useMemo(
     () => searchNodes(rows, normalizedQuery),
     [rows, normalizedQuery],
-  );
-  const matchedIds = useMemo(
-    () => new Set(results.map((row) => row.node.id)),
-    [results],
   );
 
   return {
