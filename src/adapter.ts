@@ -13,22 +13,17 @@ export function normalizeNbt(nbt: NBTData): NbtNode {
   function normalizeTag(name: string, value: unknown): NbtNode {
     const base = { id: String(nextNodeId++), name };
 
-    if (
-      value instanceof Int8 ||
-      value instanceof Int16 ||
-      value instanceof Int32 ||
-      value instanceof Float32
-    ) {
-      const nodeType =
-        value instanceof Int8
-          ? "Byte"
-          : value instanceof Int16
-            ? "Short"
-            : value instanceof Int32
-              ? "Int"
-              : "Float";
-
-      return { ...base, nodeType, value: value.valueOf() };
+    if (value instanceof Int8) {
+      return { ...base, nodeType: "Byte", value: value.valueOf() };
+    }
+    if (value instanceof Int16) {
+      return { ...base, nodeType: "Short", value: value.valueOf() };
+    }
+    if (value instanceof Int32) {
+      return { ...base, nodeType: "Int", value: value.valueOf() };
+    }
+    if (value instanceof Float32) {
+      return { ...base, nodeType: "Float", value: value.valueOf() };
     }
 
     if (typeof value === "number") {
