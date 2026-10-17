@@ -43,10 +43,6 @@ export type IndexedNbtRow = {
   normalizedValue: string | null;
 };
 
-export type VisibleNbtRow = IndexedNbtRow & {
-  expanded?: boolean;
-};
-
 export type NbtTreeModel = {
   root: NbtNode;
   rows: readonly IndexedNbtRow[];

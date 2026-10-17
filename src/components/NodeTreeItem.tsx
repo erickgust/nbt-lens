@@ -3,29 +3,25 @@ import { ChevronDown } from "lucide-react";
 import type { CSSProperties, MouseEvent } from "react";
 
 type NodeTreeItemProps = {
-  name: string;
-  nodeType: string;
-  value: string;
-  depth: number;
+  row: VisibleNbtRow;
   isSelected: boolean;
   isSearchMatch: boolean;
-  expanded: boolean | undefined;
-  onToggle: () => void;
+  onToggleNode: (nodeId: string) => void;
 };
 
-export default function NodeTreeItem({
-  name,
-  nodeType,
-  value,
-  depth,
+function NodeTreeItem({
+  row,
   isSelected,
   isSearchMatch,
-  expanded,
-  onToggle,
+  onToggleNode,
 }: NodeTreeItemProps) {
+  const { node, depth, expanded } = row;
+  const { name, nodeType } = node;
+  const value = getNodeDisplayValue(node);
+
   function handleToggle(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
-    onToggle();
+    onToggleNode(node.id);
   }
 
   return (
@@ -69,3 +65,5 @@ export default function NodeTreeItem({
     </div>
   );
 }
+
+export default memo(NodeTreeItem);

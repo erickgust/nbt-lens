@@ -10,8 +10,7 @@ import {
   useRef,
   type KeyboardEvent,
 } from "react";
-import type { ScrollRequest } from "../types/browser";
-import type { VisibleNbtRow } from "../types/nbt";
+import type { ScrollRequest, VisibleNbtRow } from "../types/browser";
 import { getNodeDisplayValue } from "../utils/format";
 import NodeTreeItem from "./NodeTreeItem";
 
@@ -27,38 +26,9 @@ type NodeListProps = {
   isBusy: boolean;
 };
 
-type NodeRowProps = {
-  row: VisibleNbtRow;
-  isSelected: boolean;
-  isSearchMatch: boolean;
-  onToggleNode: NodeListProps["onToggleNode"];
-};
-
 function getTreeItemDomId(documentId: string, nodeId: string): string {
   return `nbt-tree-${documentId}-${nodeId}`;
 }
-
-const NodeRow = memo(function NodeRow({
-  row,
-  isSelected,
-  isSearchMatch,
-  onToggleNode,
-}: NodeRowProps) {
-  const handleToggle = () => onToggleNode(row.node.id);
-
-  return (
-    <NodeTreeItem
-      name={row.node.name}
-      nodeType={row.node.nodeType}
-      value={getNodeDisplayValue(row.node)}
-      depth={row.depth}
-      isSelected={isSelected}
-      isSearchMatch={isSearchMatch}
-      expanded={row.expanded}
-      onToggle={handleToggle}
-    />
-  );
-});
 
 function NodeList({
   documentId,
@@ -225,7 +195,7 @@ function NodeList({
                 transform: `translateY(${item.start}px)`,
               }}
             >
-              <NodeRow
+              <NodeTreeItem
                 row={row}
                 isSelected={row.node.id === selectedNodeId}
                 isSearchMatch={matchedIds.has(row.node.id)}

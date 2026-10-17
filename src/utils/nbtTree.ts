@@ -1,9 +1,5 @@
-import type {
-  IndexedNbtRow,
-  NbtNode,
-  NbtTreeModel,
-  VisibleNbtRow,
-} from "../types/nbt";
+import type { VisibleNbtRow } from "../types/browser";
+import type { IndexedNbtRow, NbtNode, NbtTreeModel } from "../types/nbt";
 import { isContainer } from "./isContainer";
 
 function getNormalizedValue(node: NbtNode): string | null {
