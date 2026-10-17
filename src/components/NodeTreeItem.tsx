@@ -1,6 +1,8 @@
 import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
-import type { CSSProperties, MouseEvent } from "react";
+import { memo, type CSSProperties, type MouseEvent } from "react";
+import type { VisibleNbtRow } from "../types/browser";
+import { getNodeDisplayValue } from "../utils/format";
 
 type NodeTreeItemProps = {
   row: VisibleNbtRow;
