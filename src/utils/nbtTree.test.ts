@@ -8,7 +8,7 @@ describe("createNbtTreeModel", () => {
     const dottedName = model.rowById.get("1");
     const nestedCount = model.rowById.get("4");
 
-    expect(model.rows).toHaveLength(6);
+    expect(model.rows).toHaveLength(7);
     expect(dottedName?.pathSegments).toEqual(["root", "player.name"]);
     expect(nestedCount).toMatchObject({
       depth: 3,

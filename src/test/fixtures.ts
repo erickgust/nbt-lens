@@ -34,8 +34,15 @@ export function createTestRoot(prefix = ""): NbtNode {
           {
             id: `${prefix}5`,
             name: "[1]",
-            nodeType: "String",
-            value: "Stone",
+            nodeType: "Compound",
+            children: [
+              {
+                id: `${prefix}6`,
+                name: "item",
+                nodeType: "String",
+                value: "Stone",
+              },
+            ],
           },
         ],
       },
