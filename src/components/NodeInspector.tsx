@@ -1,5 +1,6 @@
 import type { IndexedNbtRow } from "../types/nbt";
 import { getNodeDisplayValue } from "../utils/format";
+import { isContainer } from "../utils/isContainer";
 import { formatNodePath } from "../utils/nbtTree";
 
 type NodeInspectorProps = {
@@ -9,9 +10,7 @@ type NodeInspectorProps = {
 export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
   const node = selectedNode.node;
   const arrayValue =
-    node.nodeType === "ByteArray" ||
-    node.nodeType === "IntArray" ||
-    node.nodeType === "LongArray"
+    !isContainer(node) && ArrayBuffer.isView(node.value)
       ? node.value
       : null;
   const previewValues = arrayValue
