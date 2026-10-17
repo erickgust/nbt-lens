@@ -2,13 +2,11 @@ import { useCallback } from "react";
 import type { DocumentState } from "../hooks/useNbtDocument";
 import { useNodeSearch } from "../hooks/useNodeSearch";
 import { useSearchNavigation } from "../hooks/useSearchNavigation";
-import type {
-  NbtTreeModel,
-  VisibleNbtRow,
-} from "../types/nbt";
+import type { NbtTreeModel } from "../types/nbt";
 import NodeList from "./NodeList";
 import NodeListToolbar from "./NodeListToolbar";
 import SearchField from "./SearchField";
+import type { VisibleNbtRow } from "../types/browser";
 
 type NodeBrowserProps = {
   documentId: string;
