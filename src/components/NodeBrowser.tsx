@@ -36,10 +36,12 @@ export default function NodeBrowser({
     matches: search.results,
     revealNode: onRevealNode,
   });
-  const setQuery = search.setQuery;
-  const resetNavigation = navigation.resetNavigation;
-  const navigateToPreviousMatch = navigation.selectPreviousMatch;
-  const navigateToNextMatch = navigation.selectNextMatch;
+  const { setQuery } = search;
+  const {
+    resetNavigation,
+    selectPreviousMatch: navigateToPreviousMatch,
+    selectNextMatch: navigateToNextMatch,
+  } = navigation;
   const handleSearchChange = useCallback(
     (value: string) => {
       setQuery(value);
