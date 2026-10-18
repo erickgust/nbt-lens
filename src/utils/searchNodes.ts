@@ -33,5 +33,5 @@ export function searchNodes(
     }
   });
 
-  return { results: buckets.flat(), matchedIds };
+  return { results: buckets[0].concat(buckets[1], buckets[2]), matchedIds };
 }
