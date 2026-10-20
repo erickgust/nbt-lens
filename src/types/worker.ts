@@ -1,4 +1,4 @@
-import type { NbtTreeModel } from "./nbt";
+import type { NbtNode } from "./nbt";
 
 export type ParseWorkerRequest = {
   type: "parse";
@@ -9,7 +9,7 @@ export type ParseWorkerRequest = {
 export type ParseWorkerSuccess = {
   type: "success";
   requestId: number;
-  model: NbtTreeModel;
+  root: NbtNode;
 };
 
 export type ParseWorkerFailure = {

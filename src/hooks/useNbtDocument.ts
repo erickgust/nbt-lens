@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { NbtTreeModel } from "../types/nbt";
 import type { ParseWorkerRequest, ParseWorkerResponse } from "../types/worker";
+import { createNbtTreeModel } from "../utils/nbtTree";
 
 export type LoadedDocument = {
   id: string;
@@ -114,7 +115,13 @@ export function useNbtDocument(workerFactory = createParserWorker) {
 
           const response = event.data;
           if (response.type === "success") {
-            finish(() => resolve(response.model));
+            finish(() => {
+              try {
+                resolve(createNbtTreeModel(response.root));
+              } catch (error) {
+                reject(error);
+              }
+            });
           } else {
             fail(new Error(response.message));
           }

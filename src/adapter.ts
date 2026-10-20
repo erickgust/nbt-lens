@@ -1,10 +1,9 @@
 import { Float32, Int8, Int16, Int32, read, type NBTData } from "nbtify";
-import type { NbtNode, NbtTreeModel } from "./types/nbt";
-import { createNbtTreeModel } from "./utils/nbtTree";
+import type { NbtNode } from "./types/nbt";
 
-export async function parseNbtFile(buffer: ArrayBuffer): Promise<NbtTreeModel> {
+export async function parseNbtFile(buffer: ArrayBuffer): Promise<NbtNode> {
   const rawNbt = await read(buffer);
-  return createNbtTreeModel(normalizeNbt(rawNbt));
+  return normalizeNbt(rawNbt);
 }
 
 export function normalizeNbt(nbt: NBTData): NbtNode {

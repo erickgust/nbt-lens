@@ -1,20 +1,19 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { createTestModel } from "../test/fixtures";
-import type { ParseWorkerResponse } from "../types/worker";
+import type { NbtNode } from "../types/nbt";
+import type { ParseWorkerRequest, ParseWorkerResponse } from "../types/worker";
 import { useNbtDocument } from "./useNbtDocument";
 
 class MockParserWorker {
   onmessage: ((event: MessageEvent<ParseWorkerResponse>) => void) | null = null;
   onerror: ((event: ErrorEvent) => void) | null = null;
   onmessageerror: (() => void) | null = null;
-  postMessage = vi.fn();
+  postMessage = vi.fn<(request: ParseWorkerRequest, transfer: ArrayBuffer[]) => void>();
   terminate = vi.fn();
 
   get requestId(): number {
-    const request = this.postMessage.mock.calls[0]?.[0] as
-      | { requestId: number }
-      | undefined;
+    const request = this.postMessage.mock.calls[0]?.[0];
     if (!request) throw new Error("Worker has not received a request");
     return request.requestId;
   }
@@ -22,7 +21,7 @@ class MockParserWorker {
   succeed(model = createTestModel()) {
     this.onmessage?.(
       new MessageEvent("message", {
-        data: { type: "success", requestId: this.requestId, model },
+        data: { type: "success", requestId: this.requestId, root: model.root },
       }),
     );
   }
@@ -34,6 +33,27 @@ class MockParserWorker {
       }),
     );
   }
+}
+
+function createWorkerFactory(...workers: MockParserWorker[]) {
+  const queue = [...workers];
+  return () => {
+    const worker = queue.shift();
+    if (!worker) throw new Error("The test did not provide enough parser workers");
+    return worker as unknown as Worker;
+  };
+}
+
+function createInvalidRootResponse(requestId: number) {
+  // Deliberately broken: indexing this root would throw. Stale responses must
+  // be ignored before indexing, while current responses must report the error.
+  return new MessageEvent<ParseWorkerResponse>("message", {
+    data: {
+      type: "success",
+      requestId,
+      root: null as unknown as NbtNode,
+    },
+  });
 }
 
 function createMockFile(name: string, declaredSize = 8, actualSize = declaredSize) {
@@ -48,8 +68,7 @@ describe("useNbtDocument", () => {
   it("retains the current document when a replacement fails", async () => {
     const firstWorker = new MockParserWorker();
     const replacementWorker = new MockParserWorker();
-    const queue = [firstWorker, replacementWorker];
-    const workerFactory = () => queue.shift() as unknown as Worker;
+    const workerFactory = createWorkerFactory(firstWorker, replacementWorker);
     const { result } = renderHook(() => useNbtDocument(workerFactory));
 
     const firstFile = createMockFile("first.nbt");
@@ -86,8 +105,7 @@ describe("useNbtDocument", () => {
   it("ignores a superseded worker and accepts the latest result", async () => {
     const firstWorker = new MockParserWorker();
     const secondWorker = new MockParserWorker();
-    const queue = [firstWorker, secondWorker];
-    const workerFactory = () => queue.shift() as unknown as Worker;
+    const workerFactory = createWorkerFactory(firstWorker, secondWorker);
     const { result } = renderHook(() => useNbtDocument(workerFactory));
 
     let firstRequest!: Promise<void>;
@@ -96,12 +114,18 @@ describe("useNbtDocument", () => {
     });
     await waitFor(() => expect(firstWorker.postMessage).toHaveBeenCalled());
 
+    const staleHandler = firstWorker.onmessage;
     let secondRequest!: Promise<void>;
     act(() => {
       secondRequest = result.current.openFile(createMockFile("second.nbt"));
     });
     await waitFor(() => expect(secondWorker.postMessage).toHaveBeenCalled());
     expect(firstWorker.terminate).toHaveBeenCalled();
+    // Simulate an old message that was already queued before cancellation.
+    act(() => {
+      staleHandler?.(createInvalidRootResponse(firstWorker.requestId));
+    });
+    expect(result.current.documentState.status).toBe("loading");
 
     act(() => secondWorker.succeed(createTestModel("second-")));
     await act(async () => Promise.all([firstRequest, secondRequest]));
@@ -111,7 +135,7 @@ describe("useNbtDocument", () => {
   });
 
   it("rejects incomplete reads before starting a worker", async () => {
-    const workerFactory = vi.fn(() => new MockParserWorker() as unknown as Worker);
+    const workerFactory = vi.fn(createWorkerFactory(new MockParserWorker()));
     const { result } = renderHook(() => useNbtDocument(workerFactory));
 
     await act(async () => {
@@ -123,5 +147,141 @@ describe("useNbtDocument", () => {
       status: "error",
       message: "Failed to read or parse the file.",
     });
+  });
+
+  it("transfers the input file buffer instead of copying it to the worker", async () => {
+    const worker = new MockParserWorker();
+    const workerFactory = createWorkerFactory(worker);
+    const { result } = renderHook(() => useNbtDocument(workerFactory));
+
+    let loadFinished!: Promise<void>;
+    act(() => {
+      loadFinished = result.current.openFile(createMockFile("input.nbt"));
+    });
+    await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
+
+    const [request, buffersToTransfer] = worker.postMessage.mock.calls[0]!;
+    expect(buffersToTransfer).toEqual([request.buffer]);
+
+    act(() => worker.succeed());
+    await act(async () => loadFinished);
+    expect(result.current.documentState.current?.tree).toEqual(createTestModel());
+    expect(worker.terminate).toHaveBeenCalledOnce();
+  });
+
+  it("waits for the matching request ID before trying to index a response", async () => {
+    const worker = new MockParserWorker();
+    const workerFactory = createWorkerFactory(worker);
+    const { result } = renderHook(() => useNbtDocument(workerFactory));
+
+    let loadFinished!: Promise<void>;
+    act(() => {
+      loadFinished = result.current.openFile(createMockFile("input.nbt"));
+    });
+    await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
+
+    act(() => {
+      worker.onmessage?.(createInvalidRootResponse(worker.requestId + 1));
+    });
+    expect(result.current.documentState.status).toBe("loading");
+    expect(worker.terminate).not.toHaveBeenCalled();
+
+    act(() => worker.succeed());
+    await act(async () => loadFinished);
+    expect(result.current.documentState.status).toBe("ready");
+  });
+
+  it("shows an error and releases the worker if its root cannot be indexed", async () => {
+    const worker = new MockParserWorker();
+    const workerFactory = createWorkerFactory(worker);
+    const { result } = renderHook(() => useNbtDocument(workerFactory));
+
+    let loadFinished!: Promise<void>;
+    act(() => {
+      loadFinished = result.current.openFile(createMockFile("bad.nbt"));
+    });
+    await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
+
+    act(() => {
+      worker.onmessage?.(createInvalidRootResponse(worker.requestId));
+    });
+    await act(async () => loadFinished);
+
+    expect(result.current.documentState).toMatchObject({
+      status: "error",
+      current: null,
+    });
+    expect(worker.terminate).toHaveBeenCalledOnce();
+  });
+
+  const workerFailures = [
+    {
+      description: "the worker crashes",
+      trigger: (worker: MockParserWorker) => {
+        worker.onerror?.(new ErrorEvent("error", { message: "Broken" }));
+      },
+    },
+    {
+      description: "the response cannot be decoded",
+      trigger: (worker: MockParserWorker) => {
+        worker.onmessageerror?.();
+      },
+    },
+  ];
+
+  it.each(workerFailures)(
+    "shows an error and cleans up when $description",
+    async ({ trigger }) => {
+      const worker = new MockParserWorker();
+      const workerFactory = createWorkerFactory(worker);
+      const { result } = renderHook(() => useNbtDocument(workerFactory));
+
+      let loadFinished!: Promise<void>;
+      act(() => {
+        loadFinished = result.current.openFile(createMockFile("bad.nbt"));
+      });
+      await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
+
+      act(() => trigger(worker));
+      await act(async () => loadFinished);
+
+      expect(result.current.documentState.status).toBe("error");
+      expect(worker.terminate).toHaveBeenCalledOnce();
+      expect(worker.onmessage).toBeNull();
+    },
+  );
+
+  it("shows an error and cleans up if transferring the input buffer fails", async () => {
+    const worker = new MockParserWorker();
+    worker.postMessage.mockImplementation(() => {
+      throw new Error("Cannot transfer");
+    });
+    const workerFactory = createWorkerFactory(worker);
+    const { result } = renderHook(() => useNbtDocument(workerFactory));
+
+    await act(async () => {
+      await result.current.openFile(createMockFile("bad.nbt"));
+    });
+
+    expect(result.current.documentState.status).toBe("error");
+    expect(worker.terminate).toHaveBeenCalledOnce();
+    expect(worker.onmessage).toBeNull();
+  });
+
+  it("cancels the worker and settles the pending load when unmounted", async () => {
+    const worker = new MockParserWorker();
+    const workerFactory = createWorkerFactory(worker);
+    const { result, unmount } = renderHook(() => useNbtDocument(workerFactory));
+
+    let loadFinished!: Promise<void>;
+    act(() => {
+      loadFinished = result.current.openFile(createMockFile("pending.nbt"));
+    });
+    await waitFor(() => expect(worker.postMessage).toHaveBeenCalled());
+
+    unmount();
+    await loadFinished;
+
+    expect(worker.terminate).toHaveBeenCalledOnce();
   });
 });
