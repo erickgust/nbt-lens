@@ -23,7 +23,7 @@ export function createNbtTreeModel(root: NbtNode): NbtTreeModel {
     positionInSet: number,
     setSize: number,
   ): void {
-    const pathSegments = [...parentPath, node.name];
+    const pathSegments = parentPath.concat(node.name);
     const row: IndexedNbtRow = {
       node,
       depth,
@@ -41,7 +41,7 @@ export function createNbtTreeModel(root: NbtNode): NbtTreeModel {
 
     if (!isContainer(node)) return;
 
-    const childAncestorIds = [...ancestorIds, node.id];
+    const childAncestorIds = ancestorIds.concat(node.id);
     node.children.forEach((child, index) => {
       visit(
         child,
@@ -83,4 +83,12 @@ export function getVisibleNodes(
   }
 
   return visibleRows;
+}
+
+export function createVisibleIndexById(
+  rows: readonly VisibleNbtRow[],
+): Map<string, number> {
+  const indexById = new Map<string, number>();
+  rows.forEach((row, index) => indexById.set(row.node.id, index));
+  return indexById;
 }

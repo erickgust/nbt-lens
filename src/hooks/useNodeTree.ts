@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useReducer } from "react";
 import type { NbtTreeModel } from "../types/nbt";
-import { getVisibleNodes } from "../utils/nbtTree";
+import { createVisibleIndexById, getVisibleNodes } from "../utils/nbtTree";
 
 export type TreeState = {
   selectedNodeId: string;
@@ -68,8 +68,7 @@ export function useNodeTree(model: NbtTreeModel) {
     [model, state.expandedIds],
   );
   const visibleIndexById = useMemo(
-    () =>
-      new Map(visibleNodes.map((row, index) => [row.node.id, index] as const)),
+    () => createVisibleIndexById(visibleNodes),
     [visibleNodes],
   );
   const selectedNode = model.rowById.get(state.selectedNodeId) ?? null;
