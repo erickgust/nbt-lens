@@ -170,7 +170,7 @@ function NodeList({
       aria-activedescendant={getTreeItemDomId(documentId, selectedNodeId)}
       aria-busy={isBusy}
       onKeyDown={handleKeyDown}
-      className="min-h-0 flex-1 overflow-auto py-0.5 outline-none focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-line"
+      className="min-h-0 flex-1 overflow-auto py-0.5 focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-accent"
     >
       <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((item) => {

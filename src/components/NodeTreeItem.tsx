@@ -3,7 +3,10 @@ import { ChevronDown } from "lucide-react";
 import { memo, type MouseEvent } from "react";
 import type { VisibleNbtRow } from "../types/browser";
 import { getNodeDisplayValue } from "../utils/format";
-import { nodeTypeColorClass } from "../utils/nodeTypeColors";
+import {
+  nodeTypeColorClass,
+  nodeTypeShortLabel,
+} from "../utils/nodeTypeColors";
 
 type NodeTreeItemProps = {
   row: VisibleNbtRow;
@@ -66,10 +69,12 @@ function NodeTreeItem({
         aria-hidden="true"
         title={nodeType}
         className={clsx(
-          "size-[9px] shrink-0 self-center mr-[9px]",
+          "w-7 h-4 shrink-0 self-center grid place-items-center mr-[9px] text-[10px] font-bold text-fg",
           nodeTypeColorClass[nodeType],
         )}
-      />
+      >
+        {nodeTypeShortLabel[nodeType]}
+      </span>
       <span
         className={clsx(
           "self-center whitespace-nowrap text-xs",

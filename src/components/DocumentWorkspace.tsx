@@ -18,7 +18,7 @@ export default function DocumentWorkspace({
   const tree = useNodeTree(document.tree);
 
   return (
-    <div className="min-h-0 flex-1 flex">
+    <div className="min-h-0 flex-1 flex flex-col md:flex-row">
       <NodeBrowser
         documentId={document.id}
         model={document.tree}

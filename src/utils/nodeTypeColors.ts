@@ -14,3 +14,19 @@ export const nodeTypeColorClass: Record<NbtNode["nodeType"], string> = {
   IntArray: "bg-type-int-array",
   LongArray: "bg-type-long-array",
 };
+
+// SNBT-style abbreviations, so the type never relies on color alone.
+export const nodeTypeShortLabel: Record<NbtNode["nodeType"], string> = {
+  Byte: "B",
+  Short: "S",
+  Int: "I",
+  Long: "L",
+  Float: "F",
+  Double: "D",
+  String: "STR",
+  List: "[ ]",
+  Compound: "{ }",
+  ByteArray: "B[]",
+  IntArray: "I[]",
+  LongArray: "L[]",
+};

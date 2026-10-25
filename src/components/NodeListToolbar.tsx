@@ -32,7 +32,7 @@ export default function NodeListToolbar({
       : `${numberFormatter.format(activeMatchIndex + 1)} of ${formattedMatchCount} ${matchLabel} · ${formattedNodeCount} total nodes`;
 
   return (
-    <div className="shrink-0 flex justify-between items-center gap-4 h-[30px] px-3 border-b border-line bg-panel text-[10px] tracking-[1.5px] uppercase text-dim">
+    <div className="shrink-0 flex justify-between items-center flex-wrap gap-x-4 gap-y-1 min-h-[30px] px-3 py-1 border-b border-line bg-panel text-[10px] tracking-[1.5px] uppercase text-dim">
       <div className="flex items-center gap-2" aria-live="polite">
         <span className={isSearching ? "text-accent" : undefined}>
           {isSearchPending
@@ -78,14 +78,11 @@ export default function NodeListToolbar({
           </div>
         )}
       </div>
-      <span className="truncate text-right" aria-live="polite">
-        {documentState.status === "loading" &&
-          `Opening ${documentState.pendingFile.name}…`}
+      <span className="ml-auto text-right" aria-live="polite">
         {documentState.status === "ready" &&
           `Parsed locally in ${numberFormatter.format(
             documentState.current.parseDurationMs,
           )} ms`}
-        {documentState.status === "error" && documentState.message}
       </span>
     </div>
   );

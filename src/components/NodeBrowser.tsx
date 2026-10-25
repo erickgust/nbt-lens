@@ -59,7 +59,7 @@ export default function NodeBrowser({
   return (
     <main
       aria-labelledby="nodes-heading"
-      className="min-h-0 min-w-[300px] basis-[35%] shrink-0 flex flex-col border-r border-line bg-base"
+      className="min-h-0 basis-1/2 md:min-w-[300px] md:basis-[35%] shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-line bg-base"
     >
       <h2 id="nodes-heading" className="sr-only">
         NBT nodes

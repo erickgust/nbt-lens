@@ -14,7 +14,7 @@ export default function FileHeader({
   const current = documentState.current;
 
   return (
-    <header className="shrink-0 flex items-center gap-[9px] h-[46px] px-3 border-b border-line bg-base">
+    <header className="shrink-0 flex flex-wrap items-center gap-[9px] min-h-[46px] px-3 py-1.5 border-b border-line bg-base">
       <h1 className="shrink-0 font-extrabold text-[15px] tracking-[0.5px] uppercase whitespace-nowrap">
         NBT Lens
       </h1>
@@ -32,8 +32,8 @@ export default function FileHeader({
         />
         Open file
       </button>
-      <div className="min-w-0 ml-auto text-right text-[10px] tracking-[0.8px] uppercase text-dim">
-        <p className="truncate">
+      <div className="min-w-0 basis-48 grow ml-auto text-right text-[10px] tracking-[0.8px] uppercase text-dim">
+        <p className="wrap-anywhere">
           {current ? (
             <>
               <span className="font-semibold text-fg">{current.file.name}</span>
@@ -54,7 +54,7 @@ export default function FileHeader({
             className="text-danger transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 starting:-translate-y-1 motion-reduce:starting:translate-y-0"
           >
             {current
-              ? `Could not open ${documentState.failedFile.name}; still showing ${current.file.name}.`
+              ? `Could not read ${documentState.failedFile.name} as NBT. Open a different .nbt or .dat file; still showing ${current.file.name}.`
               : documentState.message}
           </p>
         )}

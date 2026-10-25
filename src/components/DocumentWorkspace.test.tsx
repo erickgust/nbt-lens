@@ -60,7 +60,7 @@ describe("document components", () => {
     render(<FileHeader documentState={state} onOpenFile={vi.fn()} />);
     expect(screen.getByText(/^current\.nbt/)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Could not open replacement.nbt; still showing current.nbt.",
+      "Could not read replacement.nbt as NBT. Open a different .nbt or .dat file; still showing current.nbt.",
     );
   });
 
