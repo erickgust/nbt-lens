@@ -7,6 +7,7 @@ import type {
 } from "../hooks/useNbtDocument";
 import { createTestModel } from "../test/fixtures";
 import DocumentWorkspace from "./DocumentWorkspace";
+import EmptyState from "./EmptyState";
 import FileHeader from "./FileHeader";
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -62,6 +63,50 @@ describe("document components", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Could not read replacement.nbt as NBT. Open a different .nbt or .dat file; still showing current.nbt.",
     );
+  });
+
+  it("announces a failed first load once", () => {
+    const state: DocumentState = {
+      status: "error",
+      current: null,
+      failedFile: new File(["bad"], "broken.nbt"),
+      message: "Failed to read or parse the file.",
+    };
+
+    render(
+      <>
+        <FileHeader documentState={state} onOpenFile={vi.fn()} />
+        <EmptyState documentState={state} onOpenFile={vi.fn()} />
+      </>,
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("announces loading through one persistent status region", () => {
+    const idle: DocumentState = { status: "idle", current: null };
+    const loading: DocumentState = {
+      status: "loading",
+      current: null,
+      pendingFile: new File(["data"], "level.dat"),
+    };
+
+    const { rerender } = render(
+      <>
+        <FileHeader documentState={idle} onOpenFile={vi.fn()} />
+        <EmptyState documentState={idle} onOpenFile={vi.fn()} />
+      </>,
+    );
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+
+    rerender(
+      <>
+        <FileHeader documentState={loading} onOpenFile={vi.fn()} />
+        <EmptyState documentState={loading} onOpenFile={vi.fn()} />
+      </>,
+    );
+    expect(screen.getAllByRole("status")).toEqual([status]);
+    expect(status).toHaveTextContent("Opening level.dat…");
   });
 
   it("resets workspace state when the document key changes", async () => {

@@ -45,7 +45,7 @@ export default function EmptyState({
           </p>
         )}
         {isReading && (
-          <p role="status" className="text-[11px] tracking-[0.5px]">
+          <p className="text-[11px] tracking-[0.5px]">
             Reading and parsing {documentState.pendingFile.name}…
           </p>
         )}

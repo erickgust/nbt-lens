@@ -51,7 +51,7 @@ export default function NodeListToolbar({
               title="Previous match (Shift+Enter)"
               disabled={isSearchPending || matchCount === 0}
               onClick={onSelectPreviousMatch}
-              className="p-0.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
+              className="p-1.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
             >
               <ArrowUp
                 className="size-3"
@@ -66,7 +66,7 @@ export default function NodeListToolbar({
               title="Next match (Enter)"
               disabled={isSearchPending || matchCount === 0}
               onClick={onSelectNextMatch}
-              className="p-0.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
+              className="p-1.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
             >
               <ArrowDown
                 className="size-3"

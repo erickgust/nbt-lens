@@ -43,19 +43,16 @@ export default function FileHeader({
             "No file selected"
           )}
         </p>
-        {documentState.status === "loading" && (
-          <p role="status" aria-live="polite">
-            Opening {documentState.pendingFile.name}…
-          </p>
-        )}
-        {documentState.status === "error" && (
+        <p role="status">
+          {documentState.status === "loading" &&
+            `Opening ${documentState.pendingFile.name}…`}
+        </p>
+        {documentState.status === "error" && current && (
           <p
             role="alert"
             className="text-danger transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 starting:-translate-y-1 motion-reduce:starting:translate-y-0"
           >
-            {current
-              ? `Could not read ${documentState.failedFile.name} as NBT. Open a different .nbt or .dat file; still showing ${current.file.name}.`
-              : documentState.message}
+            {`Could not read ${documentState.failedFile.name} as NBT. Open a different .nbt or .dat file; still showing ${current.file.name}.`}
           </p>
         )}
       </div>
