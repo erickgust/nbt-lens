@@ -32,7 +32,10 @@ export default function EmptyState({
         </p>
 
         {documentState.status === "error" && (
-          <p role="alert" className="text-[11px] tracking-[0.5px] text-danger">
+          <p
+            role="alert"
+            className="text-[11px] tracking-[0.5px] text-danger transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 starting:-translate-y-1 motion-reduce:starting:translate-y-0"
+          >
             {documentState.message} Choose an NBT file and try again.
           </p>
         )}
@@ -46,7 +49,7 @@ export default function EmptyState({
           type="button"
           onClick={onOpenFile}
           disabled={isReading}
-          className="inline-flex items-center gap-1.5 h-7 px-3.5 border border-accent bg-accent text-accent-fg text-[11px] font-bold tracking-[0.8px] uppercase cursor-pointer focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 h-7 px-3.5 border border-accent bg-accent text-accent-fg text-[11px] font-bold tracking-[0.8px] uppercase cursor-pointer transition-transform duration-150 ease-out-strong enabled:active:scale-[0.97] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-60"
         >
           {isReading ? (
             <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />

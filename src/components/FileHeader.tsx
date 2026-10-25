@@ -22,7 +22,7 @@ export default function FileHeader({
       <button
         type="button"
         onClick={onOpenFile}
-        className="shrink-0 inline-flex items-center gap-1.5 h-7 px-3 border border-line bg-base text-[11px] font-semibold tracking-[0.8px] uppercase cursor-pointer hover:border-accent hover:text-accent focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="shrink-0 inline-flex items-center gap-1.5 h-7 px-3 border border-line bg-base text-[11px] font-semibold tracking-[0.8px] uppercase cursor-pointer transition-transform duration-150 ease-out-strong hover:border-accent hover:text-accent active:scale-[0.97] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <FileUp className="size-3.5" aria-hidden="true" />
         Open file
@@ -44,7 +44,10 @@ export default function FileHeader({
           </p>
         )}
         {documentState.status === "error" && (
-          <p role="alert" className="text-danger">
+          <p
+            role="alert"
+            className="text-danger transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 starting:-translate-y-1 motion-reduce:starting:translate-y-0"
+          >
             {current
               ? `Could not open ${documentState.failedFile.name}; still showing ${current.file.name}.`
               : documentState.message}

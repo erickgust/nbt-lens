@@ -3,6 +3,9 @@
 @theme {
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-spin: spin 0.6s linear infinite;
+
   --color-base: #0a0a0a;
   --color-panel: #111111;
   --color-panel-2: #1a1a1a;
