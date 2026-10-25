@@ -7,7 +7,7 @@
   --color-panel: #111111;
   --color-panel-2: #1a1a1a;
   --color-fg: #f0f0f0;
-  --color-dim: #666666;
+  --color-dim: #8a8a8a;
   --color-line: #2a2a2a;
   --color-accent: #ffffff;
   --color-accent-fg: #0a0a0a;
@@ -16,18 +16,18 @@
   --color-hover: rgb(255 255 255 / 0.04);
   --color-danger: #ff5a5a;
 
-  --color-type-byte: #3a3a3a;
-  --color-type-short: #444444;
-  --color-type-int: #333333;
-  --color-type-long: #2a2a2a;
-  --color-type-float: #555555;
-  --color-type-double: #4a4a4a;
-  --color-type-string: #505050;
-  --color-type-list: #404040;
-  --color-type-compound: #383838;
-  --color-type-byte-array: #3c3c3c;
-  --color-type-int-array: #424242;
-  --color-type-long-array: #484848;
+  --color-type-byte: #4a4136;
+  --color-type-short: #51473a;
+  --color-type-int: #584c3c;
+  --color-type-long: #5f5240;
+  --color-type-float: #4a4a36;
+  --color-type-double: #52523c;
+  --color-type-string: #3a4a42;
+  --color-type-list: #38434f;
+  --color-type-compound: #3c4757;
+  --color-type-byte-array: #463d52;
+  --color-type-int-array: #4c4258;
+  --color-type-long-array: #52475e;
 }
 
 :root {

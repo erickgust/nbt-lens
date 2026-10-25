@@ -52,7 +52,7 @@ function NodeTreeItem({
           aria-label={`${expanded ? "Collapse" : "Expand"} ${name}`}
           title={`${expanded ? "Collapse" : "Expand"} ${name}`}
           onClick={handleToggle}
-          className="w-[18px] shrink-0 grid place-items-center text-dim cursor-pointer hover:text-fg focus-visible:outline-1 focus-visible:outline-accent"
+          className="relative w-[18px] shrink-0 grid place-items-center text-dim cursor-pointer before:absolute before:inset-y-0 before:-inset-x-[3px] hover:text-fg focus-visible:outline-1 focus-visible:outline-accent"
         >
           <ChevronDown
             aria-hidden="true"
@@ -73,6 +73,9 @@ function NodeTreeItem({
           "self-center whitespace-nowrap text-xs",
           isSelected && "font-bold",
           isSearchMatch && "bg-accent text-accent-fg",
+          isSearchMatch &&
+            isSelected &&
+            "outline-1 outline-offset-1 outline-accent",
         )}
         title={name}
       >
