@@ -19,7 +19,12 @@ export default function EmptyState({
     >
       <div className="w-[min(580px,80%)] min-h-[260px] flex flex-col items-center justify-center gap-[18px] p-8 text-center border border-dashed border-line">
         <div className="grid size-[38px] place-items-center border-2 border-dim text-dim">
-          <FileUp className="size-4" aria-hidden="true" />
+          <FileUp
+            className="size-4"
+            strokeWidth={2.5}
+            absoluteStrokeWidth
+            aria-hidden="true"
+          />
         </div>
         <h2
           id="empty-state-heading"
@@ -52,9 +57,19 @@ export default function EmptyState({
           className="inline-flex items-center gap-1.5 h-7 px-3.5 border border-accent bg-accent text-accent-fg text-[11px] font-bold tracking-[0.8px] uppercase cursor-pointer transition-transform duration-150 ease-out-strong enabled:active:scale-[0.97] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-60"
         >
           {isReading ? (
-            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+            <LoaderCircle
+              className="size-3.5 animate-spin"
+              strokeWidth={2.5}
+              absoluteStrokeWidth
+              aria-hidden="true"
+            />
           ) : (
-            <FileUp className="size-3.5" aria-hidden="true" />
+            <FileUp
+              className="size-3.5"
+              strokeWidth={2.5}
+              absoluteStrokeWidth
+              aria-hidden="true"
+            />
           )}
           {isReading
             ? "Reading…"

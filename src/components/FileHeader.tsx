@@ -24,7 +24,12 @@ export default function FileHeader({
         onClick={onOpenFile}
         className="shrink-0 inline-flex items-center gap-1.5 h-7 px-3 border border-line bg-base text-[11px] font-semibold tracking-[0.8px] uppercase cursor-pointer transition-transform duration-150 ease-out-strong hover:border-accent hover:text-accent active:scale-[0.97] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <FileUp className="size-3.5" aria-hidden="true" />
+        <FileUp
+          className="size-3.5"
+          strokeWidth={2}
+          absoluteStrokeWidth
+          aria-hidden="true"
+        />
         Open file
       </button>
       <div className="min-w-0 ml-auto text-right text-[10px] tracking-[0.8px] uppercase text-dim">

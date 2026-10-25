@@ -55,6 +55,8 @@ function NodeTreeItem({
           className="relative w-[18px] shrink-0 grid place-items-center text-dim cursor-pointer before:absolute before:inset-y-0 before:-inset-x-[3px] hover:text-fg focus-visible:outline-1 focus-visible:outline-accent"
         >
           <ChevronDown
+            strokeWidth={1.5}
+            absoluteStrokeWidth
             aria-hidden="true"
             className={clsx("size-3", !expanded && "-rotate-90")}
           />

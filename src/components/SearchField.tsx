@@ -64,6 +64,8 @@ export default function SearchField({
     <div className="relative shrink-0 p-2 border-b border-line">
       <SearchIcon
         className="size-3.5 absolute left-[19px] top-1/2 -translate-y-1/2 text-dim pointer-events-none"
+        strokeWidth={1.5}
+        absoluteStrokeWidth
         aria-hidden="true"
       />
       <label htmlFor="search" className="sr-only">

@@ -53,7 +53,12 @@ export default function NodeListToolbar({
               onClick={onSelectPreviousMatch}
               className="p-0.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
             >
-              <ArrowUp className="size-3" aria-hidden="true" />
+              <ArrowUp
+                className="size-3"
+                strokeWidth={1.5}
+                absoluteStrokeWidth
+                aria-hidden="true"
+              />
             </button>
             <button
               type="button"
@@ -63,7 +68,12 @@ export default function NodeListToolbar({
               onClick={onSelectNextMatch}
               className="p-0.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
             >
-              <ArrowDown className="size-3" aria-hidden="true" />
+              <ArrowDown
+                className="size-3"
+                strokeWidth={1.5}
+                absoluteStrokeWidth
+                aria-hidden="true"
+              />
             </button>
           </div>
         )}
