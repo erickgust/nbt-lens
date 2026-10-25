@@ -8,7 +8,7 @@ type SearchNodeResult = {
 function getSearchRank(row: IndexedNbtRow, query: string): 0 | 1 | 2 | null {
   if (row.normalizedName === query) return 0;
   if (row.normalizedName.includes(query)) return 1;
-  if (row.normalizedPath.includes(query)) return 2;
+  if (query.includes(".") && row.normalizedPath.includes(query)) return 2;
   return row.normalizedValue?.includes(query) ? 2 : null;
 }
 

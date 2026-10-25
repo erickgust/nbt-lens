@@ -158,12 +158,6 @@ export function useNbtDocument(workerFactory = createParserWorker) {
         const buffer = await file.arrayBuffer();
         if (requestId !== requestIdRef.current) return;
 
-        if (buffer.byteLength !== file.size) {
-          throw new Error(
-            `File read incomplete: expected ${file.size} bytes, got ${buffer.byteLength} bytes`,
-          );
-        }
-
         const startedAt = performance.now();
         const tree = await parseInWorker(buffer, requestId);
         const parseDurationMs = performance.now() - startedAt;

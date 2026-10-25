@@ -56,11 +56,11 @@ function createInvalidRootResponse(requestId: number) {
   });
 }
 
-function createMockFile(name: string, declaredSize = 8, actualSize = declaredSize) {
+function createMockFile(name: string, size = 8) {
   return {
     name,
-    size: declaredSize,
-    arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(actualSize)),
+    size,
+    arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(size)),
   } as unknown as File;
 }
 
@@ -132,21 +132,6 @@ describe("useNbtDocument", () => {
 
     expect(result.current.documentState.status).toBe("ready");
     expect(result.current.documentState.current?.file.name).toBe("second.nbt");
-  });
-
-  it("rejects incomplete reads before starting a worker", async () => {
-    const workerFactory = vi.fn(createWorkerFactory(new MockParserWorker()));
-    const { result } = renderHook(() => useNbtDocument(workerFactory));
-
-    await act(async () => {
-      await result.current.openFile(createMockFile("short.nbt", 8, 4));
-    });
-
-    expect(workerFactory).not.toHaveBeenCalled();
-    expect(result.current.documentState).toMatchObject({
-      status: "error",
-      message: "Failed to read or parse the file.",
-    });
   });
 
   it("transfers the input file buffer instead of copying it to the worker", async () => {

@@ -43,15 +43,11 @@ describe("searchNodes", () => {
       "partial",
       "path",
       "value",
-      "child",
     ]);
-    expect([...matchedIds]).toEqual([
-      "value",
-      "partial",
-      "exact",
-      "path",
-      "child",
-    ]);
+    expect([...matchedIds]).toEqual(["value", "partial", "exact", "path"]);
+
+    const { results: pathResults } = searchNodes(model.rows, "counts.total");
+    expect(pathResults.map((row) => row.node.id)).toEqual(["child"]);
   });
 
   it("returns no results for an empty query", () => {

@@ -6,6 +6,14 @@ export async function parseNbtFile(buffer: ArrayBuffer): Promise<NbtNode> {
   return normalizeNbt(rawNbt);
 }
 
+function shortestFloat32(value: number): number {
+  for (let precision = 1; precision <= 9; precision++) {
+    const candidate = Number(value.toPrecision(precision));
+    if (Math.fround(candidate) === value) return candidate;
+  }
+  return value;
+}
+
 export function normalizeNbt(nbt: NBTData): NbtNode {
   let nextNodeId = 0;
 
@@ -22,7 +30,11 @@ export function normalizeNbt(nbt: NBTData): NbtNode {
       return { ...base, nodeType: "Int", value: value.valueOf() };
     }
     if (value instanceof Float32) {
-      return { ...base, nodeType: "Float", value: value.valueOf() };
+      return {
+        ...base,
+        nodeType: "Float",
+        value: shortestFloat32(value.valueOf()),
+      };
     }
 
     if (typeof value === "number") {
