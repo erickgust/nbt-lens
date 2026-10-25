@@ -1,8 +1,9 @@
 import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
-import { memo, type CSSProperties, type MouseEvent } from "react";
+import { memo, type MouseEvent } from "react";
 import type { VisibleNbtRow } from "../types/browser";
 import { getNodeDisplayValue } from "../utils/format";
+import { nodeTypeColorClass } from "../utils/nodeTypeColors";
 
 type NodeTreeItemProps = {
   row: VisibleNbtRow;
@@ -29,39 +30,58 @@ function NodeTreeItem({
   return (
     <div
       className={clsx(
-        "grid w-full grid-cols-[minmax(0,1fr)_90px_110px] text-start h-10 items-center px-2 gap-2 border-b border-zinc-300 pl-[calc(0.5rem+var(--depth)*1rem)] cursor-default",
+        "flex items-stretch w-full h-full border-l-2 select-none cursor-pointer",
         isSelected
-          ? "bg-gray-100"
-          : isSearchMatch
-            ? "bg-amber-100/60 hover:bg-amber-100"
-            : "hover:bg-zinc-100",
+          ? "border-accent bg-tint"
+          : "border-transparent hover:bg-hover",
       )}
-      style={{ "--depth": depth } as CSSProperties}
     >
-      <span className="min-w-0 text-zinc-900 font-medium mt-0.5 grid grid-cols-[1rem_minmax(0,1fr)] gap-2 items-center">
-        {expanded === undefined ? (
-          <span aria-hidden="true" />
-        ) : (
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label={`${expanded ? "Collapse" : "Expand"} ${name}`}
-            title={`${expanded ? "Collapse" : "Expand"} ${name}`}
-            onClick={handleToggle}
-            className="rounded hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-zinc-700"
-          >
-            <ChevronDown
-              aria-hidden="true"
-              className={clsx("size-4", !expanded && "-rotate-90")}
-            />
-          </button>
+      {Array.from({ length: depth }, (_, index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className="block w-3.5 shrink-0 border-r border-guide"
+        />
+      ))}
+      {expanded === undefined ? (
+        <span aria-hidden="true" className="w-[18px] shrink-0" />
+      ) : (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={`${expanded ? "Collapse" : "Expand"} ${name}`}
+          title={`${expanded ? "Collapse" : "Expand"} ${name}`}
+          onClick={handleToggle}
+          className="w-[18px] shrink-0 grid place-items-center text-dim cursor-pointer hover:text-fg focus-visible:outline-1 focus-visible:outline-accent"
+        >
+          <ChevronDown
+            aria-hidden="true"
+            className={clsx("size-3", !expanded && "-rotate-90")}
+          />
+        </button>
+      )}
+      <span
+        aria-hidden="true"
+        title={nodeType}
+        className={clsx(
+          "size-[9px] shrink-0 self-center mr-[9px]",
+          nodeTypeColorClass[nodeType],
         )}
-        <span className="col-start-2 truncate" title={name}>
-          {name}
-        </span>
+      />
+      <span
+        className={clsx(
+          "self-center whitespace-nowrap text-xs",
+          isSelected && "font-bold",
+          isSearchMatch && "bg-accent text-accent-fg",
+        )}
+        title={name}
+      >
+        {name}
       </span>
-      <span className="font-mono text-xs mt-1">{nodeType}</span>
-      <span className="truncate font-mono text-xs mt-1" title={value}>
+      <span
+        className="flex-1 min-w-0 self-center ml-[11px] pr-3 truncate text-[11px] text-dim"
+        title={value}
+      >
         {value}
       </span>
     </div>

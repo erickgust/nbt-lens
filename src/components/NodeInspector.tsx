@@ -1,7 +1,15 @@
+import clsx from "clsx";
+import { Fragment } from "react";
 import type { IndexedNbtRow } from "../types/nbt";
 import { getNodeDisplayValue } from "../utils/format";
 import { isContainer } from "../utils/isContainer";
 import { formatNodePath } from "../utils/nbtTree";
+import { nodeTypeColorClass } from "../utils/nodeTypeColors";
+
+const labelClassName =
+  "block mb-[7px] text-[10px] tracking-[1.5px] uppercase text-dim";
+const fieldClassName =
+  "min-h-[30px] flex items-center px-2.5 py-1 border border-line bg-base text-[13px] wrap-anywhere";
 
 type NodeInspectorProps = {
   selectedNode: IndexedNbtRow;
@@ -24,53 +32,95 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
   return (
     <aside
       aria-labelledby="details-heading"
-      className="min-h-0 min-w-0 overflow-auto flex-3 p-5 bg-zinc-300/50"
+      className="min-h-0 min-w-0 flex-1 flex flex-col bg-panel"
     >
-      <h2
-        id="details-heading"
-        className="font-medium mb-1 text-base text-zinc-900 wrap-anywhere"
+      <p
+        title={formatNodePath(selectedNode.pathSegments)}
+        className="shrink-0 flex flex-wrap items-center gap-[5px] min-h-[42px] px-4 py-[11px] border-b border-line bg-base text-xs wrap-anywhere"
       >
-        {node.name}
-      </h2>
-      <p className="text-zinc-600 text-xs font-mono wrap-anywhere">
-        {formatNodePath(selectedNode.pathSegments)}
+        {selectedNode.pathSegments.map((segment, index) => {
+          const isLast = index === selectedNode.pathSegments.length - 1;
+          return (
+            <Fragment key={index}>
+              {index > 0 && <span className="text-dim">›</span>}
+              <span className={isLast ? "font-bold text-accent" : undefined}>
+                {segment}
+              </span>
+            </Fragment>
+          );
+        })}
       </p>
-
-      <dl className="mt-6 grid grid-cols-[80px_minmax(0,1fr)] gap-3 text-[13px]">
-        <dt>Type</dt>
-        <dd className="font-mono text-zinc-900">{node.nodeType}</dd>
-        <dt>Value</dt>
-        <dd className="font-mono text-zinc-900 whitespace-pre-wrap wrap-anywhere">
-          {getNodeDisplayValue(node)}
-        </dd>
-      </dl>
-
-      {arrayValue !== null && (
-        <section aria-labelledby="array-preview-heading" className="mt-6">
-          <h3 id="array-preview-heading" className="font-medium text-zinc-900">
-            Array preview
-          </h3>
-          {arrayValue.length === 0 ? (
-            <p className="mt-2 text-xs">Empty array</p>
-          ) : (
-            <>
-              <p className="mt-2 text-xs">
-                Showing {previewValues.length} of {arrayValue.length} values
+      <div className="min-h-0 flex-1 overflow-auto px-4 py-[18px] flex flex-col gap-4">
+        <dl className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end gap-3.5">
+            <div className="flex-1 min-w-[200px]">
+              <dt className={labelClassName}>Name</dt>
+              <dd>
+                <h2 id="details-heading" className={fieldClassName}>
+                  {node.name}
+                </h2>
+              </dd>
+            </div>
+            <div>
+              <dt className={labelClassName}>Type</dt>
+              <dd
+                className={clsx(
+                  "h-[30px] flex items-center px-3 text-[11px] font-bold tracking-[1px] uppercase",
+                  nodeTypeColorClass[node.nodeType],
+                )}
+              >
+                {node.nodeType}
+              </dd>
+            </div>
+          </div>
+          <div>
+            <dt className={labelClassName}>Value</dt>
+            <dd className={clsx(fieldClassName, "whitespace-pre-wrap")}>
+              {getNodeDisplayValue(node)}
+            </dd>
+          </div>
+        </dl>
+        {arrayValue !== null && (
+          <section aria-labelledby="array-preview-heading">
+            <div className="flex justify-between gap-3">
+              <h3 id="array-preview-heading" className={labelClassName}>
+                Array preview
+              </h3>
+              {arrayValue.length > 0 && (
+                <p className="text-[10px] tracking-[1px] uppercase text-dim">
+                  Showing {previewValues.length} of {arrayValue.length} values
+                </p>
+              )}
+            </div>
+            {arrayValue.length === 0 ? (
+              <p className="h-[30px] flex items-center px-3 border border-line bg-base text-xs tracking-[0.5px] uppercase text-dim">
+                Empty array
               </p>
-              <dl className="mt-3 grid grid-cols-[60px_minmax(0,1fr)] gap-x-3 gap-y-2 font-mono text-xs">
-                {previewValues.map((entry) => (
-                  <div key={entry.id} className="contents">
-                    <dt className="text-zinc-500">[{entry.offset}]</dt>
-                    <dd className="text-zinc-900 wrap-anywhere">
-                      {entry.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </>
-          )}
-        </section>
-      )}
+            ) : (
+              <div className="border border-line">
+                <div
+                  aria-hidden="true"
+                  className="grid grid-cols-[54px_minmax(0,1fr)] items-center h-[30px] border-b border-line bg-panel-2 text-[10px] tracking-[1.2px] uppercase text-dim"
+                >
+                  <span className="px-3">Slot</span>
+                  <span className="px-2">Value</span>
+                </div>
+                <dl className="text-xs">
+                  {previewValues.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="grid grid-cols-[54px_minmax(0,1fr)] items-center min-h-[34px] border-b border-line last:border-b-0 bg-base hover:bg-hover"
+                    >
+                      <dt className="px-3 text-dim">[{entry.offset}]</dt>
+                      <dd className="px-2 wrap-anywhere">{entry.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
     </aside>
   );
 }

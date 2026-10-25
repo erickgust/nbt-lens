@@ -63,7 +63,7 @@ function NodeList({
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 40,
+    estimateSize: () => 26,
     getItemKey,
     rangeExtractor,
     overscan: 5,
@@ -170,7 +170,7 @@ function NodeList({
       aria-activedescendant={getTreeItemDomId(documentId, selectedNodeId)}
       aria-busy={isBusy}
       onKeyDown={handleKeyDown}
-      className="min-h-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
+      className="min-h-0 flex-1 overflow-auto py-0.5 outline-none focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-line"
     >
       <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((item) => {

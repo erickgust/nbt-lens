@@ -14,38 +14,43 @@ export default function FileHeader({
   const current = documentState.current;
 
   return (
-    <header className="shrink-0 flex justify-between items-center gap-4 p-4 border-b border-zinc-300">
-      <div className="min-w-0 flex items-center gap-4">
-        <h1 className="shrink-0 font-medium text-zinc-900">NBT Lens</h1>
-        <div className="min-w-0">
-          <p className="truncate">
-            {current
-              ? `${current.file.name} · ${formatSize(current.file.size)}`
-              : "No file selected"}
-          </p>
-          {documentState.status === "loading" && (
-            <p role="status" aria-live="polite" className="text-xs">
-              Opening {documentState.pendingFile.name}…
-            </p>
-          )}
-          {documentState.status === "error" && (
-            <p role="alert" className="text-xs text-red-600">
-              {current
-                ? `Could not open ${documentState.failedFile.name}; still showing ${current.file.name}.`
-                : documentState.message}
-            </p>
-          )}
-        </div>
-      </div>
-
+    <header className="shrink-0 flex items-center gap-[9px] h-[46px] px-3 border-b border-line bg-base">
+      <h1 className="shrink-0 font-extrabold text-[15px] tracking-[0.5px] uppercase whitespace-nowrap">
+        NBT Lens
+      </h1>
+      <div className="w-px h-[22px] mx-[3px] bg-line" aria-hidden="true" />
       <button
         type="button"
         onClick={onOpenFile}
-        className="shrink-0 text-zinc-900 bg-zinc-50 rounded-lg py-2 px-4 border border-zinc-300 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+        className="shrink-0 inline-flex items-center gap-1.5 h-7 px-3 border border-line bg-base text-[11px] font-semibold tracking-[0.8px] uppercase cursor-pointer hover:border-accent hover:text-accent focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <FileUp className="size-4 inline-block mr-2" aria-hidden="true" />
+        <FileUp className="size-3.5" aria-hidden="true" />
         Open file
       </button>
+      <div className="min-w-0 ml-auto text-right text-[10px] tracking-[0.8px] uppercase text-dim">
+        <p className="truncate">
+          {current ? (
+            <>
+              <span className="font-semibold text-fg">{current.file.name}</span>
+              {` · ${formatSize(current.file.size)}`}
+            </>
+          ) : (
+            "No file selected"
+          )}
+        </p>
+        {documentState.status === "loading" && (
+          <p role="status" aria-live="polite">
+            Opening {documentState.pendingFile.name}…
+          </p>
+        )}
+        {documentState.status === "error" && (
+          <p role="alert" className="text-danger">
+            {current
+              ? `Could not open ${documentState.failedFile.name}; still showing ${current.file.name}.`
+              : documentState.message}
+          </p>
+        )}
+      </div>
     </header>
   );
 }

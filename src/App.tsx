@@ -21,7 +21,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-0 text-sm text-zinc-600 flex flex-col flex-1">
+    <div className="min-h-0 bg-base text-fg flex flex-col flex-1 overflow-hidden">
       <FileHeader
         documentState={documentState}
         onOpenFile={openFilePicker}

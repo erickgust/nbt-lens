@@ -32,9 +32,9 @@ export default function NodeListToolbar({
       : `${numberFormatter.format(activeMatchIndex + 1)} of ${formattedMatchCount} ${matchLabel} · ${formattedNodeCount} total nodes`;
 
   return (
-    <div className="shrink-0 flex justify-between items-center gap-4 text-[13px] border-b border-zinc-300 pb-2">
+    <div className="shrink-0 flex justify-between items-center gap-4 h-[30px] px-3 border-b border-line bg-panel text-[10px] tracking-[1.5px] uppercase text-dim">
       <div className="flex items-center gap-2" aria-live="polite">
-        <span>
+        <span className={isSearching ? "text-accent" : undefined}>
           {isSearchPending
             ? "Searching…"
             : isSearching
@@ -44,16 +44,16 @@ export default function NodeListToolbar({
               : `${formattedNodeCount} nodes`}
         </span>
         {isSearching && (
-          <div className="flex gap-1">
+          <div className="flex">
             <button
               type="button"
               aria-label="Previous match"
               title="Previous match (Shift+Enter)"
               disabled={isSearchPending || matchCount === 0}
               onClick={onSelectPreviousMatch}
-              className="rounded p-1 hover:bg-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="p-0.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
             >
-              <ArrowUp className="size-4" aria-hidden="true" />
+              <ArrowUp className="size-3" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -61,14 +61,14 @@ export default function NodeListToolbar({
               title="Next match (Enter)"
               disabled={isSearchPending || matchCount === 0}
               onClick={onSelectNextMatch}
-              className="rounded p-1 hover:bg-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="p-0.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
             >
-              <ArrowDown className="size-4" aria-hidden="true" />
+              <ArrowDown className="size-3" aria-hidden="true" />
             </button>
           </div>
         )}
       </div>
-      <span className="text-right" aria-live="polite">
+      <span className="truncate text-right" aria-live="polite">
         {documentState.status === "loading" &&
           `Opening ${documentState.pendingFile.name}…`}
         {documentState.status === "ready" &&
