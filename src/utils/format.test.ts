@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSize, getNodeDisplayValue } from "./format";
+import { formatCount, formatSize, getNodeDisplayValue } from "./format";
 
 describe("format utilities", () => {
   it("formats byte sizes", () => {
@@ -25,5 +25,11 @@ describe("format utilities", () => {
         value: new Uint8Array([1, 2]),
       }),
     ).toBe("2 values");
+  });
+
+  it("uses the singular noun for a count of one", () => {
+    expect(formatCount(1, "child", "children")).toBe("1 child");
+    expect(formatCount(0, "child", "children")).toBe("0 children");
+    expect(formatCount(1200, "node", "nodes")).toBe("1,200 nodes");
   });
 });

@@ -1,15 +1,15 @@
 import clsx from "clsx";
 import { Fragment } from "react";
 import type { IndexedNbtRow } from "../types/nbt";
-import { getNodeDisplayValue } from "../utils/format";
+import { formatCount, getNodeDisplayValue } from "../utils/format";
 import { isContainer } from "../utils/isContainer";
 import { formatNodePath } from "../utils/nbtTree";
 import { nodeTypeColorClass } from "../utils/nodeTypeColors";
 
 const labelClassName =
-  "block mb-[7px] text-[10px] tracking-[1.5px] uppercase text-dim";
+  "block mb-[7px] text-2xs tracking-[1.5px] uppercase text-dim";
 const fieldClassName =
-  "min-h-[30px] flex items-center px-2.5 py-1 border border-line bg-base text-[13px] wrap-anywhere";
+  "min-h-[30px] flex items-center px-2.5 py-1 border border-line bg-base text-body wrap-anywhere";
 
 type NodeInspectorProps = {
   selectedNode: IndexedNbtRow;
@@ -65,7 +65,7 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
               <dt className={labelClassName}>Type</dt>
               <dd
                 className={clsx(
-                  "h-[30px] flex items-center px-3 text-[11px] font-bold tracking-[1px] uppercase",
+                  "h-[30px] flex items-center px-3 text-2xs font-bold tracking-[1px] uppercase",
                   nodeTypeColorClass[node.nodeType],
                 )}
               >
@@ -87,8 +87,9 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
                 Array preview
               </h3>
               {arrayValue.length > 0 && (
-                <p className="text-[10px] tracking-[1px] uppercase text-dim">
-                  Showing {previewValues.length} of {arrayValue.length} values
+                <p className="text-2xs tracking-[1px] uppercase text-dim">
+                  Showing {previewValues.length} of{" "}
+                  {formatCount(arrayValue.length, "value", "values")}
                 </p>
               )}
             </div>
@@ -100,7 +101,7 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
               <div className="border border-line">
                 <div
                   aria-hidden="true"
-                  className="grid grid-cols-[54px_minmax(0,1fr)] items-center h-[30px] border-b border-line bg-panel-2 text-[10px] tracking-[1.2px] uppercase text-dim"
+                  className="grid grid-cols-[54px_minmax(0,1fr)] items-center h-[30px] border-b border-line bg-panel-2 text-2xs tracking-[1.2px] uppercase text-dim"
                 >
                   <span className="px-3">Slot</span>
                   <span className="px-2">Value</span>

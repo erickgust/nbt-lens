@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { DocumentState } from "../hooks/useNbtDocument";
-import { numberFormatter } from "../utils/format";
+import { formatCount, numberFormatter } from "../utils/format";
 
 type NodeListToolbarProps = {
   totalNodeCount: number;
@@ -23,16 +23,15 @@ export default function NodeListToolbar({
   onSelectNextMatch,
   documentState,
 }: NodeListToolbarProps) {
-  const formattedNodeCount = numberFormatter.format(totalNodeCount);
-  const formattedMatchCount = numberFormatter.format(matchCount);
-  const matchLabel = matchCount === 1 ? "match" : "matches";
+  const nodeCount = formatCount(totalNodeCount, "node", "nodes");
+  const matches = formatCount(matchCount, "match", "matches");
   const matchSummary =
     activeMatchIndex === null
-      ? `${formattedMatchCount} ${matchLabel} · ${formattedNodeCount} total nodes`
-      : `${numberFormatter.format(activeMatchIndex + 1)} of ${formattedMatchCount} ${matchLabel} · ${formattedNodeCount} total nodes`;
+      ? `${matches} · ${nodeCount} total`
+      : `${numberFormatter.format(activeMatchIndex + 1)} of ${matches} · ${nodeCount} total`;
 
   return (
-    <div className="shrink-0 flex justify-between items-center flex-wrap gap-x-4 gap-y-1 min-h-[30px] px-3 py-1 border-b border-line bg-panel text-[10px] tracking-[1.5px] uppercase text-dim">
+    <div className="shrink-0 flex justify-between items-center flex-wrap gap-x-4 gap-y-1 min-h-[30px] px-3 py-1 border-b border-line bg-panel text-2xs tracking-[1.5px] uppercase tabular-nums text-dim">
       <div className="flex items-center gap-2" aria-live="polite">
         <span className={isSearching ? "text-accent" : undefined}>
           {isSearchPending
@@ -41,7 +40,7 @@ export default function NodeListToolbar({
               ? matchCount === 0
                 ? "No matching nodes"
                 : matchSummary
-              : `${formattedNodeCount} nodes`}
+              : nodeCount}
         </span>
         {isSearching && (
           <div className="flex">

@@ -3,6 +3,10 @@
 @theme {
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
+  --text-2xs: 0.6875rem;
+  --text-body: 0.8125rem;
+  --text-title: 0.9375rem;
+
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --animate-spin: spin 0.6s linear infinite;
 
@@ -54,7 +58,7 @@ body {
   background: var(--color-base);
   color: var(--color-fg);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-body);
 }
 
 ::-webkit-scrollbar {

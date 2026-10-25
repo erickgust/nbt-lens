@@ -80,10 +80,10 @@ export default function SearchField({
         type="text"
         id="search"
         placeholder="Search keys, values, or paths…"
-        className="w-full h-7 border border-line bg-base pl-[31px] pr-16 text-xs tracking-[0.5px] outline-none placeholder:uppercase focus:border-accent"
+        className="w-full h-7 border border-line bg-base pl-[31px] pr-16 text-[1rem] sm:text-xs tracking-[0.5px] outline-none placeholder:uppercase focus:border-accent"
       />
 
-      <kbd className="absolute right-[19px] top-1/2 -translate-y-1/2 text-[10px] tracking-[0.5px] text-dim">
+      <kbd className="absolute right-[19px] top-1/2 -translate-y-1/2 text-2xs tracking-[0.5px] text-dim">
         {isApplePlatform ? "⌘ K" : "Ctrl K"}
       </kbd>
     </div>

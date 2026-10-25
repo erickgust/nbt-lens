@@ -33,7 +33,7 @@ function NodeTreeItem({
   return (
     <div
       className={clsx(
-        "flex items-stretch w-full h-full border-l-2 select-none cursor-pointer",
+        "flex items-stretch w-full h-full border-l-2 cursor-pointer",
         isSelected
           ? "border-accent bg-tint"
           : "border-transparent hover:bg-hover",
@@ -69,7 +69,7 @@ function NodeTreeItem({
         aria-hidden="true"
         title={nodeType}
         className={clsx(
-          "w-7 h-4 shrink-0 self-center grid place-items-center mr-[9px] text-[10px] font-bold text-fg",
+          "w-7 h-4 shrink-0 self-center grid place-items-center mr-[9px] text-2xs font-bold text-fg",
           nodeTypeColorClass[nodeType],
         )}
       >
@@ -89,7 +89,7 @@ function NodeTreeItem({
         {name}
       </span>
       <span
-        className="flex-1 min-w-0 self-center ml-[11px] pr-3 truncate text-[11px] text-dim"
+        className="flex-1 min-w-0 self-center ml-[11px] pr-3 truncate text-2xs text-dim"
         title={value}
       >
         {value}
