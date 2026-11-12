@@ -1,19 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { createTestModel } from "../test/fixtures";
-import { createNbtTreeModel } from "./nbtTree";
-import { searchNodes } from "./searchNodes";
+import { createNbtTreeModel, type NbtTreeModel } from "../tree/tree";
+import { createSearchIndex, searchNodes } from "./searchNodes";
+
+function search(model: NbtTreeModel, query: string) {
+  return searchNodes(createSearchIndex(model.rows), query);
+}
+
+function resultIds(model: NbtTreeModel, query: string) {
+  return search(model, query).results.map((row) => row.node.id);
+}
 
 describe("searchNodes", () => {
   it("matches names, scalar values, and paths", () => {
     const model = createTestModel();
-    const { results } = searchNodes(model.rows, "count");
-    expect(results.map((row) => row.node.name)).toEqual(["Count"]);
-
-    const { results: valueResults } = searchNodes(model.rows, "stone");
-    expect(valueResults.map((row) => row.node.id)).toEqual(["6"]);
-
-    const { results: pathResults } = searchNodes(model.rows, "inventory.[0]");
-    expect(pathResults.map((row) => row.node.id)).toEqual(["3", "4"]);
+    expect(resultIds(model, "count")).toEqual(["4"]);
+    expect(resultIds(model, "stone")).toEqual(["6"]);
+    expect(resultIds(model, "inventory.[0]")).toEqual(["3", "4"]);
   });
 
   it("ranks competing matches and preserves tree order within each rank", () => {
@@ -36,7 +39,7 @@ describe("searchNodes", () => {
       ],
     });
 
-    const { results, matchedIds } = searchNodes(model.rows, "count");
+    const { results, matchedIds } = search(model, "count");
 
     expect(results.map((row) => row.node.id)).toEqual([
       "exact",
@@ -45,15 +48,12 @@ describe("searchNodes", () => {
       "value",
     ]);
     expect([...matchedIds]).toEqual(["value", "partial", "exact", "path"]);
-
-    const { results: pathResults } = searchNodes(model.rows, "counts.total");
-    expect(pathResults.map((row) => row.node.id)).toEqual(["child"]);
+    expect(resultIds(model, "counts.total")).toEqual(["child"]);
   });
 
-  it("returns no results for an empty query", () => {
-    expect(searchNodes(createTestModel().rows, "")).toEqual({
-      results: [],
-      matchedIds: new Set(),
-    });
+  it("ignores case and surrounding whitespace, and returns nothing for a blank query", () => {
+    const model = createTestModel();
+    expect(resultIds(model, "  STONE ")).toEqual(["6"]);
+    expect(search(model, "   ")).toEqual({ results: [], matchedIds: new Set() });
   });
 });

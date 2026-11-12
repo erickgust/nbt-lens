@@ -1,24 +1,29 @@
 import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
 import { memo, type MouseEvent } from "react";
-import type { VisibleNbtRow } from "../types/browser";
-import { getNodeDisplayValue } from "../utils/format";
-import {
-  nodeTypeColorClass,
-  nodeTypeShortLabel,
-} from "../utils/nodeTypeColors";
+import { getNodeDisplayValue } from "../nbt/format";
+import { nodeTypeColorClass, nodeTypeShortLabel } from "../nbt/nodeTypeStyle";
+import type { VisibleNbtRow } from "./tree";
 
 type NodeTreeItemProps = {
+  id: string;
   row: VisibleNbtRow;
+  start: number;
+  size: number;
   isSelected: boolean;
   isSearchMatch: boolean;
+  onSelectNode: (nodeId: string) => void;
   onToggleNode: (nodeId: string) => void;
 };
 
 function NodeTreeItem({
+  id,
   row,
+  start,
+  size,
   isSelected,
   isSearchMatch,
+  onSelectNode,
   onToggleNode,
 }: NodeTreeItemProps) {
   const { node, depth, expanded } = row;
@@ -32,12 +37,22 @@ function NodeTreeItem({
 
   return (
     <div
+      id={id}
+      role="treeitem"
+      aria-level={depth + 1}
+      aria-posinset={row.positionInSet}
+      aria-setsize={row.setSize}
+      aria-selected={isSelected}
+      aria-expanded={expanded}
+      aria-label={`${name}, ${nodeType}, ${value}`}
+      onClick={() => onSelectNode(node.id)}
       className={clsx(
-        "flex items-stretch w-full h-full border-l-2 cursor-pointer",
+        "absolute top-0 left-0 w-full flex items-stretch border-l-2 cursor-pointer",
         isSelected
           ? "border-accent bg-tint"
           : "border-transparent hover:bg-hover",
       )}
+      style={{ height: size, transform: `translateY(${start}px)` }}
     >
       {Array.from({ length: depth }, (_, index) => (
         <span

@@ -1,5 +1,4 @@
-import type { NbtNode } from "../types/nbt";
-import { isContainer } from "./isContainer";
+import { isContainer, type NbtNode } from "./node";
 
 export function getNodeDisplayValue(node: NbtNode): string {
   if (isContainer(node)) {

@@ -6,45 +6,42 @@ import {
 import {
   memo,
   useCallback,
+  useId,
   useLayoutEffect,
   useRef,
   type KeyboardEvent,
 } from "react";
-import type { ScrollRequest, VisibleNbtRow } from "../types/browser";
-import { getNodeDisplayValue } from "../utils/format";
 import NodeTreeItem from "./NodeTreeItem";
+import type { ScrollRequest } from "./tree";
+import type { NodeTree } from "./useNodeTree";
 
 type NodeListProps = {
-  documentId: string;
-  rows: readonly VisibleNbtRow[];
-  visibleIndexById: ReadonlyMap<string, number>;
-  selectedNodeId: string;
-  onSelectNode: (nodeId: string) => void;
-  onToggleNode: (nodeId: string) => void;
+  tree: NodeTree;
+  labelledBy: string;
   matchedIds: ReadonlySet<string>;
   scrollRequest: ScrollRequest | null;
   isBusy: boolean;
 };
 
-function getTreeItemDomId(documentId: string, nodeId: string): string {
-  return `nbt-tree-${documentId}-${nodeId}`;
-}
-
 function NodeList({
-  documentId,
-  rows,
-  visibleIndexById,
-  selectedNodeId,
-  onSelectNode,
-  onToggleNode,
+  tree,
+  labelledBy,
   matchedIds,
   scrollRequest,
   isBusy,
 }: NodeListProps) {
+  const {
+    visibleNodes: rows,
+    visibleIndexById,
+    selectedNodeId,
+    selectNode,
+    toggleNode,
+  } = tree;
+  const itemIdPrefix = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const handledRequestId = useRef<number | null>(null);
+  const handledRequest = useRef<ScrollRequest | null>(null);
   const getItemKey = useCallback(
-    (index: number) => rows[index]?.node.id ?? `missing-${index}`,
+    (index: number) => rows[index]!.node.id,
     [rows],
   );
   const rangeExtractor = useCallback(
@@ -69,32 +66,31 @@ function NodeList({
     overscan: 5,
   });
 
-  const moveSelection = useCallback(
-    (index: number) => {
-      const row = rows[index];
-      if (!row) return;
-      virtualizer.scrollToIndex(index, { align: "auto" });
-      onSelectNode(row.node.id);
-    },
-    [onSelectNode, rows, virtualizer],
-  );
-
   useLayoutEffect(() => {
-    if (!scrollRequest || handledRequestId.current === scrollRequest.requestId)
-      return;
+    if (!scrollRequest || handledRequest.current === scrollRequest) return;
 
     const index = visibleIndexById.get(scrollRequest.nodeId);
     if (index === undefined) return;
 
     virtualizer.scrollToIndex(index, { align: "center" });
-    handledRequestId.current = scrollRequest.requestId;
+    handledRequest.current = scrollRequest;
   }, [scrollRequest, virtualizer, visibleIndexById]);
+
+  function itemId(nodeId: string) {
+    return `${itemIdPrefix}${nodeId}`;
+  }
+
+  function moveSelection(index: number) {
+    const row = rows[index];
+    if (!row) return;
+    virtualizer.scrollToIndex(index, { align: "auto" });
+    selectNode(row.node.id);
+  }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const currentIndex = visibleIndexById.get(selectedNodeId);
-    if (currentIndex === undefined) return;
-    const currentRow = rows[currentIndex];
-    if (!currentRow) return;
+    const currentRow = currentIndex === undefined ? undefined : rows[currentIndex];
+    if (currentIndex === undefined || !currentRow) return;
 
     switch (event.key) {
       case "ArrowDown":
@@ -113,35 +109,32 @@ function NodeList({
         event.preventDefault();
         moveSelection(rows.length - 1);
         break;
-      case "ArrowRight": {
+      case "ArrowRight":
         event.preventDefault();
         if (currentRow.expanded === false) {
-          onToggleNode(currentRow.node.id);
-        } else if (currentRow.expanded === true) {
-          const child = rows[currentIndex + 1];
-          if (child?.depth === currentRow.depth + 1) {
-            moveSelection(currentIndex + 1);
-          }
+          toggleNode(currentRow.node.id);
+        } else if (
+          currentRow.expanded &&
+          rows[currentIndex + 1]?.depth === currentRow.depth + 1
+        ) {
+          moveSelection(currentIndex + 1);
         }
         break;
-      }
       case "ArrowLeft": {
         event.preventDefault();
-        if (currentRow.expanded === true) {
-          onToggleNode(currentRow.node.id);
-        } else {
-          const parentId = currentRow.ancestorIds.at(-1);
-          const parentIndex = parentId
-            ? visibleIndexById.get(parentId)
-            : undefined;
-          if (parentIndex !== undefined) moveSelection(parentIndex);
+        if (currentRow.expanded) {
+          toggleNode(currentRow.node.id);
+          break;
         }
+        const parentId = currentRow.ancestorIds.at(-1);
+        const parentIndex = parentId ? visibleIndexById.get(parentId) : undefined;
+        if (parentIndex !== undefined) moveSelection(parentIndex);
         break;
       }
       case "Enter":
       case " ":
         event.preventDefault();
-        onSelectNode(currentRow.node.id);
+        selectNode(currentRow.node.id);
         break;
     }
   }
@@ -149,16 +142,16 @@ function NodeList({
   const handleSelectNode = useCallback(
     (nodeId: string) => {
       scrollRef.current?.focus({ preventScroll: true });
-      onSelectNode(nodeId);
+      selectNode(nodeId);
     },
-    [onSelectNode],
+    [selectNode],
   );
   const handleToggleNode = useCallback(
     (nodeId: string) => {
       scrollRef.current?.focus({ preventScroll: true });
-      onToggleNode(nodeId);
+      toggleNode(nodeId);
     },
-    [onToggleNode],
+    [toggleNode],
   );
 
   return (
@@ -166,8 +159,8 @@ function NodeList({
       ref={scrollRef}
       role="tree"
       tabIndex={0}
-      aria-labelledby="nodes-heading"
-      aria-activedescendant={getTreeItemDomId(documentId, selectedNodeId)}
+      aria-labelledby={labelledBy}
+      aria-activedescendant={itemId(selectedNodeId)}
       aria-busy={isBusy}
       onKeyDown={handleKeyDown}
       className="min-h-0 flex-1 overflow-auto py-0.5 focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-accent"
@@ -175,33 +168,20 @@ function NodeList({
       <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((item) => {
           const row = rows[item.index];
-          if (!row) return null;
-
           return (
-            <div
-              key={item.key}
-              id={getTreeItemDomId(documentId, row.node.id)}
-              role="treeitem"
-              aria-level={row.depth + 1}
-              aria-posinset={row.positionInSet}
-              aria-setsize={row.setSize}
-              aria-selected={row.node.id === selectedNodeId}
-              aria-expanded={row.expanded}
-              aria-label={`${row.node.name}, ${row.node.nodeType}, ${getNodeDisplayValue(row.node)}`}
-              onClick={() => handleSelectNode(row.node.id)}
-              className="absolute top-0 left-0 w-full"
-              style={{
-                height: item.size,
-                transform: `translateY(${item.start}px)`,
-              }}
-            >
+            row && (
               <NodeTreeItem
+                key={item.key}
+                id={itemId(row.node.id)}
                 row={row}
+                start={item.start}
+                size={item.size}
                 isSelected={row.node.id === selectedNodeId}
                 isSearchMatch={matchedIds.has(row.node.id)}
+                onSelectNode={handleSelectNode}
                 onToggleNode={handleToggleNode}
               />
-            </div>
+            )
           );
         })}
       </div>

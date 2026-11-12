@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { write } from "nbtify";
-import type { ParseWorkerRequest, ParseWorkerResponse } from "../types/worker";
+import type { ParseWorkerResponse } from "./parseInWorker";
 
 // Run the real handler without starting a browser worker. Copying each response
 // with its transfer list reproduces postMessage's buffer ownership behavior.
@@ -18,18 +18,14 @@ async function startParserWorker() {
 
   vi.stubGlobal("postMessage", postMessage);
   vi.stubGlobal("onmessage", null);
-  await import("./nbtParser.worker");
+  await import("./parser.worker");
 
   const handleMessage = globalThis.onmessage as unknown as (
-    event: MessageEvent<ParseWorkerRequest>,
+    event: MessageEvent<ArrayBuffer>,
   ) => Promise<void>;
 
-  async function parse(buffer: ArrayBuffer, requestId: number) {
-    await handleMessage(
-      new MessageEvent("message", {
-        data: { type: "parse", requestId, buffer },
-      }),
-    );
+  async function parse(buffer: ArrayBuffer) {
+    await handleMessage(new MessageEvent("message", { data: buffer }));
   }
 
   return { parse, postMessage, receivedMessages };
@@ -61,14 +57,12 @@ describe("parser worker responses", () => {
     const inputBuffer = await createBinaryFileWithArrays();
     const originalInputSize = inputBuffer.byteLength;
 
-    await worker.parse(inputBuffer, 7);
+    await worker.parse(inputBuffer);
 
     expect(worker.postMessage).toHaveBeenCalledOnce();
     expect(worker.receivedMessages).toHaveLength(1);
     const response = worker.receivedMessages[0]!;
-    expect(response).toMatchObject({ type: "success", requestId: 7 });
-
-    if (response.type !== "success") {
+        if (response.type !== "success") {
       throw new Error("Expected the worker to parse the valid binary file");
     }
     expect(response.root).toMatchObject({
@@ -88,10 +82,10 @@ describe("parser worker responses", () => {
   it("reports a parsing error when the input is not a valid NBT file", async () => {
     const worker = await startParserWorker();
 
-    await worker.parse(new ArrayBuffer(0), 8);
+    await worker.parse(new ArrayBuffer(0));
 
     expect(worker.receivedMessages).toEqual([
-      { type: "failure", requestId: 8, message: expect.any(String) },
+      { type: "failure", message: expect.any(String) },
     ]);
   });
 
@@ -102,12 +96,11 @@ describe("parser worker responses", () => {
       throw new Error("Cannot serialize");
     });
 
-    await worker.parse(inputBuffer, 9);
+    await worker.parse(inputBuffer);
 
-    // The first send throws; the second send delivers the failure response.
     expect(worker.postMessage).toHaveBeenCalledTimes(2);
     expect(worker.receivedMessages).toEqual([
-      { type: "failure", requestId: 9, message: "Cannot serialize" },
+      { type: "failure", message: "Cannot serialize" },
     ]);
   });
 });

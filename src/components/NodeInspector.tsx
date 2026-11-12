@@ -1,10 +1,9 @@
 import clsx from "clsx";
 import { Fragment } from "react";
-import type { IndexedNbtRow } from "../types/nbt";
-import { formatCount, getNodeDisplayValue } from "../utils/format";
-import { isContainer } from "../utils/isContainer";
-import { formatNodePath } from "../utils/nbtTree";
-import { nodeTypeColorClass } from "../utils/nodeTypeColors";
+import { formatCount, getNodeDisplayValue } from "../nbt/format";
+import { isContainer } from "../nbt/node";
+import { nodeTypeColorClass } from "../nbt/nodeTypeStyle";
+import { formatNodePath, type IndexedNbtRow } from "../tree/tree";
 
 const labelClassName =
   "block mb-[7px] text-2xs tracking-[1.5px] uppercase text-dim";
@@ -21,13 +20,7 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
     !isContainer(node) && ArrayBuffer.isView(node.value)
       ? node.value
       : null;
-  const previewValues = arrayValue
-    ? [...arrayValue.slice(0, 20)].map((value, offset) => ({
-        id: `${node.id}:${offset}`,
-        offset,
-        value: String(value),
-      }))
-    : [];
+  const previewValues = arrayValue ? [...arrayValue.slice(0, 20)].map(String) : [];
 
   return (
     <aside
@@ -107,13 +100,13 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
                   <span className="px-2">Value</span>
                 </div>
                 <dl className="text-xs">
-                  {previewValues.map((entry) => (
+                  {previewValues.map((value, offset) => (
                     <div
-                      key={entry.id}
+                      key={offset}
                       className="grid grid-cols-[54px_minmax(0,1fr)] items-center min-h-[34px] border-b border-line last:border-b-0 bg-base hover:bg-hover"
                     >
-                      <dt className="px-3 text-dim">[{entry.offset}]</dt>
-                      <dd className="px-2 wrap-anywhere">{entry.value}</dd>
+                      <dt className="px-3 text-dim">[{offset}]</dt>
+                      <dd className="px-2 wrap-anywhere">{value}</dd>
                     </div>
                   ))}
                 </dl>

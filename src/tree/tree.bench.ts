@@ -1,6 +1,6 @@
 import { bench, describe } from "vitest";
-import type { NbtNode } from "../types/nbt";
-import { createNbtTreeModel, getVisibleNodes } from "./nbtTree";
+import type { NbtNode } from "../nbt/node";
+import { createNbtTreeModel, getVisibleNodes } from "./tree";
 
 function createWideTree(nodeCount: number): NbtNode {
   return {
@@ -26,9 +26,5 @@ describe.each([10_000, 100_000])("tree model with %i nodes", (nodeCount) => {
   const model = createNbtTreeModel(root);
   bench("derive visible rows", () => {
     getVisibleNodes(model, new Set(["0"]));
-  });
-
-  bench("lookup final node", () => {
-    model.rowById.get(String(nodeCount - 1));
   });
 });

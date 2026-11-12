@@ -1,11 +1,11 @@
-import type { NbtNode } from "../types/nbt";
+import { isContainer, type NbtNode } from "../nbt/node";
 
 /** Only for a tree whose buffers the caller can relinquish after sending. */
 export function getNbtTransferables(root: NbtNode): ArrayBuffer[] {
   const buffers = new Set<ArrayBuffer>();
 
   function visit(node: NbtNode): void {
-    if ("children" in node) {
+    if (isContainer(node)) {
       node.children.forEach(visit);
       return;
     }

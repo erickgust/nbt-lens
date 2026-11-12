@@ -1,5 +1,5 @@
 import { FileUp, LoaderCircle } from "lucide-react";
-import type { DocumentState } from "../hooks/useNbtDocument";
+import type { DocumentState } from "../document/useNbtDocument";
 
 type EmptyStateProps = {
   documentState: DocumentState;
@@ -41,7 +41,7 @@ export default function EmptyState({
             role="alert"
             className="text-2xs tracking-[0.5px] text-danger transition-[opacity,translate] duration-200 ease-out-strong starting:opacity-0 starting:-translate-y-1 motion-reduce:starting:translate-y-0"
           >
-            {documentState.message} Choose an NBT file and try again.
+            Failed to read or parse the file. Choose an NBT file and try again.
           </p>
         )}
         {isOpening && (

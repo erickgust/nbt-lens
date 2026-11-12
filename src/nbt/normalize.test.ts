@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Float32, Int8, Int16, Int32, NBTData } from "nbtify";
-import { normalizeNbt } from "./adapter";
-import { isContainer } from "./utils/isContainer";
+import { normalizeNbt } from "./normalize";
+import { isContainer } from "./node";
 
 describe("normalizeNbt", () => {
   it("normalizes every supported scalar and array representation", () => {
@@ -33,7 +33,6 @@ describe("normalizeNbt", () => {
       name: "level",
       nodeType: "Compound",
     });
-    expect(isContainer(root)).toBe(true);
     if (!isContainer(root)) throw new Error("Expected compound root");
 
     expect(

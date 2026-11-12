@@ -1,14 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { NBTData } from "nbtify";
-import { normalizeNbt } from "../adapter";
-import type { NbtNode } from "../types/nbt";
-import { createNbtTreeModel, getVisibleNodes } from "../utils/nbtTree";
-import { searchNodes } from "../utils/searchNodes";
-import { getNbtTransferables } from "./nbtTransfer";
+import { isContainer, type NbtNode } from "../nbt/node";
+import { normalizeNbt } from "../nbt/normalize";
+import { getNbtTransferables } from "./transferables";
 
 function createRootWithSharedArrays() {
-  // All three arrays look at the same memory, starting at different positions.
   const sharedBuffer = new ArrayBuffer(32);
   const bytes = new Int8Array(sharedBuffer);
   bytes.set([-1, 2, 3, 4]);
@@ -19,7 +16,6 @@ function createRootWithSharedArrays() {
         bytes,
         ints: new Int32Array(sharedBuffer, 4, 3),
         longs: new BigUint64Array(sharedBuffer, 8, 2),
-        // Keep unusual names and values in the document-equivalence checks.
         "İ.Σ": "Σ",
         "": [1n, { "dot.name": "value" }],
       },
@@ -31,7 +27,7 @@ function createRootWithSharedArrays() {
 }
 
 function getArrayNamed(root: NbtNode, name: string) {
-  if (!("children" in root)) {
+  if (!isContainer(root)) {
     throw new Error("The test fixture must have a compound root");
   }
 
@@ -41,21 +37,6 @@ function getArrayNamed(root: NbtNode, name: string) {
   }
 
   return node.value;
-}
-
-function createModelsBeforeAndAfterTransfer() {
-  const { root } = createRootWithSharedArrays();
-
-  // Before: the worker builds the index, then sends the entire model by copy.
-  const originalModel = structuredClone(createNbtTreeModel(root));
-
-  // After: the worker sends only the root; the receiver builds the same index.
-  const receivedRoot = structuredClone(root, {
-    transfer: getNbtTransferables(root),
-  });
-  const rebuiltModel = createNbtTreeModel(receivedRoot);
-
-  return { originalModel, rebuiltModel };
 }
 
 describe("getNbtTransferables", () => {
@@ -87,6 +68,7 @@ describe("getNbtTransferables", () => {
     expect(receivedBytes.byteOffset).toBe(0);
     expect(receivedInts.byteOffset).toBe(4);
     expect(receivedLongs.byteOffset).toBe(8);
+    expect(receivedRoot).toEqual(createRootWithSharedArrays().root);
   });
 
   it("copies partial views instead of transferring unrelated backing bytes", () => {
@@ -122,53 +104,4 @@ describe("getNbtTransferables", () => {
 
     expect(getNbtTransferables(root)).toEqual([]);
   });
-});
-
-describe("rebuilding the tree after transferring its root", () => {
-  it("keeps every tree field and makes the ID map point to the actual rows", () => {
-    const { originalModel, rebuiltModel } =
-      createModelsBeforeAndAfterTransfer();
-
-    expect(rebuiltModel).toEqual(originalModel);
-    expect(rebuiltModel.root).toBe(rebuiltModel.rows[0]!.node);
-
-    for (const row of rebuiltModel.rows) {
-      expect(rebuiltModel.rowById.get(row.node.id)).toBe(row);
-    }
-  });
-
-  it.each(["collapsed", "root expanded", "fully expanded"] as const)(
-    "shows the same rows when the tree is %s",
-    (expansion) => {
-      const { originalModel, rebuiltModel } =
-        createModelsBeforeAndAfterTransfer();
-      const expandedIds = new Set<string>();
-
-      if (expansion === "root expanded") {
-        expandedIds.add(originalModel.root.id);
-      } else if (expansion === "fully expanded") {
-        for (const row of originalModel.rows) expandedIds.add(row.node.id);
-      }
-
-      expect(getVisibleNodes(rebuiltModel, expandedIds)).toEqual(
-        getVisibleNodes(originalModel, expandedIds),
-      );
-    },
-  );
-
-  it.each(["", "root", "σ", "dot.name", "value", "1", "absent"])(
-    'keeps search results and match order for query "%s"',
-    (query) => {
-      const { originalModel, rebuiltModel } =
-        createModelsBeforeAndAfterTransfer();
-
-      const originalSearch = searchNodes(originalModel.rows, query);
-      const rebuiltSearch = searchNodes(rebuiltModel.rows, query);
-
-      expect(rebuiltSearch.results).toEqual(originalSearch.results);
-      expect([...rebuiltSearch.matchedIds]).toEqual([
-        ...originalSearch.matchedIds,
-      ]);
-    },
-  );
 });
