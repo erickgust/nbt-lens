@@ -1,4 +1,4 @@
-import type { NbtNode } from "../types/nbt";
+import type { NbtNode } from "./node";
 
 export const nodeTypeColorClass: Record<NbtNode["nodeType"], string> = {
   Byte: "bg-type-byte",

@@ -4,8 +4,8 @@ NBT Lens is a read-only Minecraft NBT browser built with React, TypeScript,
 Vite, and `nbtify`. It opens `.nbt` and `.dat` files, searches their keys and
 values, and presents the document as a virtualized tree.
 
-Files never leave the browser. Decompression, parsing, normalization, and
-indexing all happen locally in a Web Worker.
+Files never leave the browser. Decompression, parsing, and normalization
+happen locally in a Web Worker.
 
 ## Development
 
@@ -32,11 +32,18 @@ bun run check
 
 ## Architecture
 
-- `useNbtDocument` owns the atomic file-loading lifecycle and preserves the
-  current document when a replacement fails.
-- The parser worker converts `nbtify` output into a normalized, indexed tree.
-- The workspace owns per-document selection, expansion, and search state.
-- TanStack Virtual renders only the currently visible portion of the tree.
+Code is grouped by domain under `src/`:
+
+- `nbt/` defines the normalized node types and converts `nbtify` output into them.
+- `document/` owns the file-loading lifecycle. Each load parses in its own Web
+  Worker, and a newer load or unmount aborts the previous one. A failed
+  replacement keeps the current document.
+- `tree/` indexes the parsed root into rows and owns selection, expansion, and
+  the virtualized tree view.
+- `search/` indexes rows for search and owns the query, results, and match
+  navigation.
+- `components/` composes these into the workspace, header, inspector, and
+  empty state.
 
 The application is currently an inspector only; editing and saving NBT files
 are outside its scope.

@@ -4,39 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import type {
   DocumentState,
   LoadedDocument,
-} from "../hooks/useNbtDocument";
+} from "../document/useNbtDocument";
 import { createTestModel } from "../test/fixtures";
 import DocumentWorkspace from "./DocumentWorkspace";
 import EmptyState from "./EmptyState";
 import FileHeader from "./FileHeader";
 
-vi.mock("@tanstack/react-virtual", () => ({
-  defaultRangeExtractor: ({ startIndex, endIndex }: {
-    startIndex: number;
-    endIndex: number;
-  }) =>
-    Array.from(
-      { length: endIndex - startIndex + 1 },
-      (_, index) => startIndex + index,
-    ),
-  useVirtualizer: ({
-    count,
-    getItemKey,
-  }: {
-    count: number;
-    getItemKey: (index: number) => string;
-  }) => ({
-    getTotalSize: () => count * 40,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        index,
-        key: getItemKey(index),
-        size: 40,
-        start: index * 40,
-      })),
-    scrollToIndex: vi.fn(),
-  }),
-}));
+vi.mock("@tanstack/react-virtual", () => import("../test/mockVirtualizer"));
 
 function createDocument(id: string): LoadedDocument {
   const tree = createTestModel(`${id}-`);
@@ -55,7 +29,6 @@ describe("document components", () => {
       status: "error",
       current,
       failedFile: new File(["bad"], "replacement.nbt"),
-      message: "Failed to read or parse the file.",
     };
 
     render(<FileHeader documentState={state} onOpenFile={vi.fn()} />);
@@ -70,7 +43,6 @@ describe("document components", () => {
       status: "error",
       current: null,
       failedFile: new File(["bad"], "broken.nbt"),
-      message: "Failed to read or parse the file.",
     };
 
     render(
@@ -113,31 +85,52 @@ describe("document components", () => {
     const user = userEvent.setup();
     const first = createDocument("first");
     const second = createDocument("second");
-    const firstState: DocumentState = { status: "ready", current: first };
-    const secondState: DocumentState = { status: "ready", current: second };
     const { rerender } = render(
       <DocumentWorkspace
         key={first.id}
         document={first}
-        documentState={firstState}
+        isLoading={false}
       />,
     );
 
     await user.click(screen.getByRole("treeitem", { name: /player\.name/ }));
     expect(screen.getByRole("heading", { name: "player.name" })).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Collapse root" }));
-    expect(screen.getByRole("heading", { name: "root" })).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Expand root" }));
-    await user.click(screen.getByRole("treeitem", { name: /player\.name/ }));
-
     rerender(
       <DocumentWorkspace
         key={second.id}
         document={second}
-        documentState={secondState}
+        isLoading={false}
       />,
     );
     expect(screen.getByRole("heading", { name: "root" })).toBeVisible();
+  });
+
+  it("reveals and selects search matches from the keyboard", async () => {
+    const user = userEvent.setup();
+    const document = createDocument("search");
+    render(<DocumentWorkspace document={document} isLoading={false} />);
+
+    await user.type(screen.getByRole("textbox", { name: "Search nodes" }), "stone{Enter}");
+
+    expect(screen.getByRole("heading", { name: "item" })).toBeVisible();
+    expect(screen.getByText(/^1 of 1 match/)).toBeVisible();
+    expect(screen.getByRole("treeitem", { selected: true })).toHaveAccessibleName(
+      "item, String, Stone",
+    );
+  });
+
+  it("shows the empty-state error for a failed first load", () => {
+    const state: DocumentState = {
+      status: "error",
+      current: null,
+      failedFile: new File(["bad"], "broken.nbt"),
+    };
+
+    render(<EmptyState documentState={state} onOpenFile={vi.fn()} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Failed to read or parse the file. Choose an NBT file and try again.",
+    );
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
   });
 });

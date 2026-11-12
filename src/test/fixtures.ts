@@ -1,5 +1,5 @@
-import type { NbtNode, NbtTreeModel } from "../types/nbt";
-import { createNbtTreeModel } from "../utils/nbtTree";
+import type { NbtNode } from "../nbt/node";
+import { createNbtTreeModel, type NbtTreeModel } from "../tree/tree";
 
 export function createTestRoot(prefix = ""): NbtNode {
   return {

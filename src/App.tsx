@@ -2,7 +2,7 @@ import { useRef, type ChangeEvent } from "react";
 import DocumentWorkspace from "./components/DocumentWorkspace";
 import EmptyState from "./components/EmptyState";
 import FileHeader from "./components/FileHeader";
-import { useNbtDocument } from "./hooks/useNbtDocument";
+import { useNbtDocument } from "./document/useNbtDocument";
 
 function App() {
   const { documentState, openFile } = useNbtDocument();
@@ -29,7 +29,6 @@ function App() {
       <input
         ref={fileInputRef}
         type="file"
-        id="open-file"
         className="hidden"
         accept=".nbt,.dat"
         onChange={handleFileChange}
@@ -39,7 +38,7 @@ function App() {
         <DocumentWorkspace
           key={documentState.current.id}
           document={documentState.current}
-          documentState={documentState}
+          isLoading={documentState.status === "loading"}
         />
       ) : (
         <EmptyState

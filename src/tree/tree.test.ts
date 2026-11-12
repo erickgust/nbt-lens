@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTestRoot } from "../test/fixtures";
-import { createNbtTreeModel, getVisibleNodes } from "./nbtTree";
+import { createNbtTreeModel, getVisibleNodes } from "./tree";
 
 describe("createNbtTreeModel", () => {
   it("indexes paths, ancestors, and sibling metadata once", () => {
@@ -13,11 +13,9 @@ describe("createNbtTreeModel", () => {
     expect(nestedCount).toMatchObject({
       depth: 3,
       ancestorIds: ["0", "2", "3"],
+      pathSegments: ["root", "inventory", "[0]", "Count"],
       positionInSet: 1,
       setSize: 1,
-      normalizedName: "count",
-      normalizedPath: "root.inventory.[0].count",
-      normalizedValue: "3",
     });
   });
 

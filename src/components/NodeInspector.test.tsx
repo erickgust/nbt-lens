@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { NbtNode } from "../types/nbt";
-import { createNbtTreeModel } from "../utils/nbtTree";
+import type { NbtNode } from "../nbt/node";
+import { createNbtTreeModel } from "../tree/tree";
 import NodeInspector from "./NodeInspector";
 
 describe("NodeInspector", () => {

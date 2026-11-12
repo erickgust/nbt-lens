@@ -1,5 +1,5 @@
 import { Float32, Int8, Int16, Int32, read, type NBTData } from "nbtify";
-import type { NbtNode } from "./types/nbt";
+import type { NbtNode } from "./node";
 
 export async function parseNbtFile(buffer: ArrayBuffer): Promise<NbtNode> {
   const rawNbt = await read(buffer);

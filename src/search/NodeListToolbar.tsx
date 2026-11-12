@@ -1,28 +1,20 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
-import type { DocumentState } from "../hooks/useNbtDocument";
-import { formatCount, numberFormatter } from "../utils/format";
+import { formatCount, numberFormatter } from "../nbt/format";
+import type { NodeSearch } from "./useNodeSearch";
 
 type NodeListToolbarProps = {
+  search: NodeSearch;
   totalNodeCount: number;
-  isSearching: boolean;
-  isSearchPending: boolean;
-  matchCount: number;
-  activeMatchIndex: number | null;
-  onSelectPreviousMatch: () => void;
-  onSelectNextMatch: () => void;
-  documentState: DocumentState;
+  parseDurationMs: number;
 };
 
 export default function NodeListToolbar({
+  search,
   totalNodeCount,
-  isSearching,
-  isSearchPending,
-  matchCount,
-  activeMatchIndex,
-  onSelectPreviousMatch,
-  onSelectNextMatch,
-  documentState,
+  parseDurationMs,
 }: NodeListToolbarProps) {
+  const { isSearching, isPending, activeMatchIndex } = search;
+  const matchCount = search.results.length;
   const nodeCount = formatCount(totalNodeCount, "node", "nodes");
   const matches = formatCount(matchCount, "match", "matches");
   const matchSummary =
@@ -36,7 +28,7 @@ export default function NodeListToolbar({
         className={isSearching ? "text-accent" : undefined}
         aria-live="polite"
       >
-        {isSearchPending
+        {isPending
           ? "Searching…"
           : isSearching
             ? matchCount === 0
@@ -45,11 +37,8 @@ export default function NodeListToolbar({
             : nodeCount}
       </span>
       <span className="ml-auto text-right" aria-live="polite">
-        {documentState.status === "ready" &&
-          !isSearching &&
-          `Parsed locally in ${numberFormatter.format(
-            documentState.current.parseDurationMs,
-          )} ms`}
+        {!isSearching &&
+          `Parsed locally in ${numberFormatter.format(parseDurationMs)} ms`}
       </span>
       {isSearching && (
         <div className="flex -my-1 -mr-1.5">
@@ -57,8 +46,8 @@ export default function NodeListToolbar({
             type="button"
             aria-label="Previous match"
             title="Previous match (Shift+Enter)"
-            disabled={isSearchPending || matchCount === 0}
-            onClick={onSelectPreviousMatch}
+            disabled={isPending || matchCount === 0}
+            onClick={search.selectPreviousMatch}
             className="p-1.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
           >
             <ArrowUp
@@ -72,8 +61,8 @@ export default function NodeListToolbar({
             type="button"
             aria-label="Next match"
             title="Next match (Enter)"
-            disabled={isSearchPending || matchCount === 0}
-            onClick={onSelectNextMatch}
+            disabled={isPending || matchCount === 0}
+            onClick={search.selectNextMatch}
             className="p-1.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
           >
             <ArrowDown

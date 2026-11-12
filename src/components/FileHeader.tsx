@@ -1,6 +1,6 @@
 import { FileUp } from "lucide-react";
-import type { DocumentState } from "../hooks/useNbtDocument";
-import { formatSize } from "../utils/format";
+import type { DocumentState } from "../document/useNbtDocument";
+import { formatSize } from "../nbt/format";
 
 type FileHeaderProps = {
   documentState: DocumentState;

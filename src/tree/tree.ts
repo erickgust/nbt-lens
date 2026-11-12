@@ -1,11 +1,25 @@
-import type { VisibleNbtRow } from "../types/browser";
-import type { IndexedNbtRow, NbtNode, NbtTreeModel } from "../types/nbt";
-import { isContainer } from "./isContainer";
+import { isContainer, type NbtNode } from "../nbt/node";
 
-function getNormalizedValue(node: NbtNode): string | null {
-  if (isContainer(node) || ArrayBuffer.isView(node.value)) return null;
-  return String(node.value).toLowerCase();
-}
+export type IndexedNbtRow = {
+  node: NbtNode;
+  depth: number;
+  ancestorIds: readonly string[];
+  pathSegments: readonly string[];
+  positionInSet: number;
+  setSize: number;
+};
+
+export type VisibleNbtRow = IndexedNbtRow & {
+  expanded?: boolean;
+};
+
+export type ScrollRequest = { nodeId: string };
+
+export type NbtTreeModel = {
+  root: NbtNode;
+  rows: readonly IndexedNbtRow[];
+  rowById: ReadonlyMap<string, IndexedNbtRow>;
+};
 
 export function formatNodePath(pathSegments: readonly string[]): string {
   return pathSegments.join(".");
@@ -31,9 +45,6 @@ export function createNbtTreeModel(root: NbtNode): NbtTreeModel {
       pathSegments,
       positionInSet,
       setSize,
-      normalizedName: node.name.toLowerCase(),
-      normalizedPath: formatNodePath(pathSegments).toLowerCase(),
-      normalizedValue: getNormalizedValue(node),
     };
 
     rowById.set(node.id, row);
@@ -83,12 +94,4 @@ export function getVisibleNodes(
   }
 
   return visibleRows;
-}
-
-export function createVisibleIndexById(
-  rows: readonly VisibleNbtRow[],
-): Map<string, number> {
-  const indexById = new Map<string, number>();
-  rows.forEach((row, index) => indexById.set(row.node.id, index));
-  return indexById;
 }
