@@ -61,9 +61,9 @@ export default function SearchField({
   }
 
   return (
-    <div className="relative shrink-0 p-2 border-b border-line">
+    <div className="relative shrink-0 border-b border-line p-2">
       <SearchIcon
-        className="size-3.5 absolute left-[19px] top-1/2 -translate-y-1/2 text-dim pointer-events-none"
+        className="pointer-events-none absolute top-1/2 left-[19px] size-3.5 -translate-y-1/2 text-dim"
         strokeWidth={1.5}
         absoluteStrokeWidth
         aria-hidden="true"
@@ -80,10 +80,10 @@ export default function SearchField({
         type="text"
         id="search"
         placeholder="Search keys, values, or paths…"
-        className="w-full h-7 border border-line bg-base pl-[31px] pr-16 text-[1rem] sm:text-xs tracking-[0.5px] outline-none placeholder:uppercase focus:border-accent"
+        className="h-7 w-full border border-line bg-base pr-16 pl-[31px] text-[1rem] tracking-[0.5px] outline-none placeholder:uppercase focus:border-accent sm:text-xs"
       />
 
-      <kbd className="absolute right-[19px] top-1/2 -translate-y-1/2 text-2xs tracking-[0.5px] text-dim">
+      <kbd className="absolute top-1/2 right-[19px] -translate-y-1/2 text-2xs tracking-[0.5px] text-dim">
         {isApplePlatform ? "⌘ K" : "Ctrl K"}
       </kbd>
     </div>

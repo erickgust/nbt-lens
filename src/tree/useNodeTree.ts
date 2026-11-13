@@ -20,7 +20,10 @@ function createInitialTreeState(model: NbtTreeModel): TreeState {
   };
 }
 
-function treeReducer(state: TreeState, { type, nodeId }: TreeAction): TreeState {
+function treeReducer(
+  state: TreeState,
+  { type, nodeId }: TreeAction,
+): TreeState {
   switch (type) {
     case "nodeSelected":
       return { ...state, selectedNodeId: nodeId };

@@ -21,11 +21,8 @@ function App() {
   }
 
   return (
-    <div className="min-h-0 bg-base text-fg flex flex-col flex-1 overflow-hidden">
-      <FileHeader
-        documentState={documentState}
-        onOpenFile={openFilePicker}
-      />
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-base text-fg">
+      <FileHeader documentState={documentState} onOpenFile={openFilePicker} />
       <input
         ref={fileInputRef}
         type="file"
@@ -41,10 +38,7 @@ function App() {
           isLoading={documentState.status === "loading"}
         />
       ) : (
-        <EmptyState
-          documentState={documentState}
-          onOpenFile={openFilePicker}
-        />
+        <EmptyState documentState={documentState} onOpenFile={openFilePicker} />
       )}
     </div>
   );

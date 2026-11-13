@@ -23,7 +23,7 @@ export default function NodeBrowser({
   return (
     <main
       aria-labelledby={headingId}
-      className="min-h-0 basis-1/2 md:min-w-[300px] md:basis-[35%] shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-line bg-base"
+      className="flex min-h-0 shrink-0 basis-1/2 flex-col border-b border-line bg-base md:min-w-[300px] md:basis-[35%] md:border-r md:border-b-0"
     >
       <h2 id={headingId} className="sr-only">
         NBT nodes
@@ -36,7 +36,7 @@ export default function NodeBrowser({
         onSelectNextMatch={search.selectNextMatch}
       />
 
-      <div className="min-h-0 flex flex-col flex-1">
+      <div className="flex min-h-0 flex-1 flex-col">
         <NodeListToolbar
           search={search}
           totalNodeCount={rows.length}

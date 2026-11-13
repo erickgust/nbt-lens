@@ -40,7 +40,10 @@ function getSearchRank(entry: SearchEntry, query: string): 0 | 1 | 2 | null {
   return entry.value?.includes(query) ? 2 : null;
 }
 
-export function searchNodes(index: SearchIndex, query: string): SearchNodeResult {
+export function searchNodes(
+  index: SearchIndex,
+  query: string,
+): SearchNodeResult {
   const normalizedQuery = normalizeQuery(query);
   const matchedIds = new Set<string>();
 

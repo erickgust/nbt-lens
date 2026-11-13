@@ -47,7 +47,7 @@ function NodeTreeItem({
       aria-label={`${name}, ${nodeType}, ${value}`}
       onClick={() => onSelectNode(node.id)}
       className={clsx(
-        "absolute top-0 left-0 w-full flex items-stretch border-l-2 cursor-pointer",
+        "absolute top-0 left-0 flex w-full cursor-pointer items-stretch border-l-2",
         isSelected
           ? "border-accent bg-tint"
           : "border-transparent hover:bg-hover",
@@ -70,7 +70,7 @@ function NodeTreeItem({
           aria-label={`${expanded ? "Collapse" : "Expand"} ${name}`}
           title={`${expanded ? "Collapse" : "Expand"} ${name}`}
           onClick={handleToggle}
-          className="relative w-[18px] shrink-0 grid place-items-center text-dim cursor-pointer before:absolute before:inset-y-0 before:-inset-x-[3px] hover:text-fg focus-visible:outline-1 focus-visible:outline-accent"
+          className="relative grid w-[18px] shrink-0 cursor-pointer place-items-center text-dim before:absolute before:-inset-x-[3px] before:inset-y-0 hover:text-fg focus-visible:outline-1 focus-visible:outline-accent"
         >
           <ChevronDown
             strokeWidth={1.5}
@@ -84,7 +84,7 @@ function NodeTreeItem({
         aria-hidden="true"
         title={nodeType}
         className={clsx(
-          "w-7 h-4 shrink-0 self-center grid place-items-center mr-[9px] text-2xs font-bold text-fg",
+          "mr-[9px] grid h-4 w-7 shrink-0 place-items-center self-center text-2xs font-bold text-fg",
           nodeTypeColorClass[nodeType],
         )}
       >
@@ -92,7 +92,7 @@ function NodeTreeItem({
       </span>
       <span
         className={clsx(
-          "self-center whitespace-nowrap text-xs",
+          "self-center text-xs whitespace-nowrap",
           isSelected && "font-bold",
           isSearchMatch && "bg-accent text-accent-fg",
           isSearchMatch &&
@@ -104,7 +104,7 @@ function NodeTreeItem({
         {name}
       </span>
       <span
-        className="flex-1 min-w-0 self-center ml-[11px] pr-3 truncate text-2xs text-dim"
+        className="ml-[11px] min-w-0 flex-1 self-center truncate pr-3 text-2xs text-dim"
         title={value}
       >
         {value}
