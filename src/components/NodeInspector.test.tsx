@@ -29,7 +29,10 @@ describe("NodeInspector", () => {
   it("limits the array preview and handles empty arrays", () => {
     function arrayRow(value: Int8Array) {
       const model = createNbtTreeModel({
-        id: "0", name: "array", nodeType: "ByteArray", value,
+        id: "0",
+        name: "array",
+        nodeType: "ByteArray",
+        value,
       });
       const row = model.rowById.get("0");
       if (!row) throw new Error("Expected indexed array");

@@ -23,7 +23,7 @@ export default function NodeListToolbar({
       : `${numberFormatter.format(activeMatchIndex + 1)} of ${matches} · ${nodeCount} total`;
 
   return (
-    <div className="shrink-0 flex justify-between items-center gap-x-4 min-h-[30px] px-3 py-1 border-b border-line bg-panel text-2xs tracking-[1.5px] uppercase tabular-nums text-dim">
+    <div className="flex min-h-[30px] shrink-0 items-center justify-between gap-x-4 border-b border-line bg-panel px-3 py-1 text-2xs tracking-[1.5px] text-dim uppercase tabular-nums">
       <span
         className={isSearching ? "text-accent" : undefined}
         aria-live="polite"
@@ -41,14 +41,14 @@ export default function NodeListToolbar({
           `Parsed locally in ${numberFormatter.format(parseDurationMs)} ms`}
       </span>
       {isSearching && (
-        <div className="flex -my-1 -mr-1.5">
+        <div className="-my-1 -mr-1.5 flex">
           <button
             type="button"
             aria-label="Previous match"
             title="Previous match (Shift+Enter)"
             disabled={isPending || matchCount === 0}
             onClick={search.selectPreviousMatch}
-            className="p-1.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
+            className="cursor-pointer p-1.5 text-fg hover:bg-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ArrowUp
               className="size-3"
@@ -63,7 +63,7 @@ export default function NodeListToolbar({
             title="Next match (Enter)"
             disabled={isPending || matchCount === 0}
             onClick={search.selectNextMatch}
-            className="p-1.5 text-fg cursor-pointer hover:text-accent hover:bg-hover disabled:opacity-35 disabled:cursor-not-allowed"
+            className="cursor-pointer p-1.5 text-fg hover:bg-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ArrowDown
               className="size-3"

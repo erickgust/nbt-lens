@@ -89,7 +89,8 @@ function NodeList({
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const currentIndex = visibleIndexById.get(selectedNodeId);
-    const currentRow = currentIndex === undefined ? undefined : rows[currentIndex];
+    const currentRow =
+      currentIndex === undefined ? undefined : rows[currentIndex];
     if (currentIndex === undefined || !currentRow) return;
 
     switch (event.key) {
@@ -127,7 +128,9 @@ function NodeList({
           break;
         }
         const parentId = currentRow.ancestorIds.at(-1);
-        const parentIndex = parentId ? visibleIndexById.get(parentId) : undefined;
+        const parentIndex = parentId
+          ? visibleIndexById.get(parentId)
+          : undefined;
         if (parentIndex !== undefined) moveSelection(parentIndex);
         break;
       }

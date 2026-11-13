@@ -1,10 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type {
-  DocumentState,
-  LoadedDocument,
-} from "../document/useNbtDocument";
+import type { DocumentState, LoadedDocument } from "../document/useNbtDocument";
 import { createTestModel } from "../test/fixtures";
 import DocumentWorkspace from "./DocumentWorkspace";
 import EmptyState from "./EmptyState";
@@ -86,22 +83,14 @@ describe("document components", () => {
     const first = createDocument("first");
     const second = createDocument("second");
     const { rerender } = render(
-      <DocumentWorkspace
-        key={first.id}
-        document={first}
-        isLoading={false}
-      />,
+      <DocumentWorkspace key={first.id} document={first} isLoading={false} />,
     );
 
     await user.click(screen.getByRole("treeitem", { name: /player\.name/ }));
     expect(screen.getByRole("heading", { name: "player.name" })).toBeVisible();
 
     rerender(
-      <DocumentWorkspace
-        key={second.id}
-        document={second}
-        isLoading={false}
-      />,
+      <DocumentWorkspace key={second.id} document={second} isLoading={false} />,
     );
     expect(screen.getByRole("heading", { name: "root" })).toBeVisible();
   });
@@ -111,13 +100,16 @@ describe("document components", () => {
     const document = createDocument("search");
     render(<DocumentWorkspace document={document} isLoading={false} />);
 
-    await user.type(screen.getByRole("textbox", { name: "Search nodes" }), "stone{Enter}");
+    await user.type(
+      screen.getByRole("textbox", { name: "Search nodes" }),
+      "stone{Enter}",
+    );
 
     expect(screen.getByRole("heading", { name: "item" })).toBeVisible();
     expect(screen.getByText(/^1 of 1 match/)).toBeVisible();
-    expect(screen.getByRole("treeitem", { selected: true })).toHaveAccessibleName(
-      "item, String, Stone",
-    );
+    expect(
+      screen.getByRole("treeitem", { selected: true }),
+    ).toHaveAccessibleName("item, String, Stone");
   });
 
   it("shows the empty-state error for a failed first load", () => {

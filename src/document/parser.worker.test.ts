@@ -62,7 +62,7 @@ describe("parser worker responses", () => {
     expect(worker.postMessage).toHaveBeenCalledOnce();
     expect(worker.receivedMessages).toHaveLength(1);
     const response = worker.receivedMessages[0]!;
-        if (response.type !== "success") {
+    if (response.type !== "success") {
       throw new Error("Expected the worker to parse the valid binary file");
     }
     expect(response.root).toMatchObject({
@@ -70,7 +70,11 @@ describe("parser worker responses", () => {
       children: [
         { name: "bytes", nodeType: "ByteArray", value: new Int8Array([-1, 2]) },
         { name: "ints", nodeType: "IntArray", value: new Int32Array([123]) },
-        { name: "longs", nodeType: "LongArray", value: new BigInt64Array([456n]) },
+        {
+          name: "longs",
+          nodeType: "LongArray",
+          value: new BigInt64Array([456n]),
+        },
       ],
     });
 

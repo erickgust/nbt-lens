@@ -1,10 +1,10 @@
 async function start() {
   if (import.meta.env.DEV) {
-    const { scan } = await import('react-scan')
-    scan({ enabled: true })
+    const { scan } = await import("react-scan");
+    scan({ enabled: true });
   }
 
-  await import('./renderApp.tsx')
+  await import("./renderApp.tsx");
 }
 
-void start()
+void start();

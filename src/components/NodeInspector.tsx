@@ -17,19 +17,19 @@ type NodeInspectorProps = {
 export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
   const node = selectedNode.node;
   const arrayValue =
-    !isContainer(node) && ArrayBuffer.isView(node.value)
-      ? node.value
-      : null;
-  const previewValues = arrayValue ? [...arrayValue.slice(0, 20)].map(String) : [];
+    !isContainer(node) && ArrayBuffer.isView(node.value) ? node.value : null;
+  const previewValues = arrayValue
+    ? [...arrayValue.slice(0, 20)].map(String)
+    : [];
 
   return (
     <aside
       aria-labelledby="details-heading"
-      className="min-h-0 min-w-0 flex-1 flex flex-col bg-panel"
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-panel"
     >
       <p
         title={formatNodePath(selectedNode.pathSegments)}
-        className="shrink-0 flex flex-wrap items-center gap-[5px] min-h-[42px] px-4 py-[11px] border-b border-line bg-base text-xs wrap-anywhere"
+        className="flex min-h-[42px] shrink-0 flex-wrap items-center gap-[5px] border-b border-line bg-base px-4 py-[11px] text-xs wrap-anywhere"
       >
         {selectedNode.pathSegments.map((segment, index) => {
           const isLast = index === selectedNode.pathSegments.length - 1;
@@ -43,10 +43,10 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
           );
         })}
       </p>
-      <div className="min-h-0 flex-1 overflow-auto px-4 py-[18px] flex flex-col gap-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-4 py-[18px]">
         <dl className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end gap-3.5">
-            <div className="flex-1 min-w-[200px]">
+            <div className="min-w-[200px] flex-1">
               <dt className={labelClassName}>Name</dt>
               <dd>
                 <h2 id="details-heading" className={fieldClassName}>
@@ -58,7 +58,7 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
               <dt className={labelClassName}>Type</dt>
               <dd
                 className={clsx(
-                  "h-[30px] flex items-center px-3 text-2xs font-bold tracking-[1px] uppercase",
+                  "flex h-[30px] items-center px-3 text-2xs font-bold tracking-[1px] uppercase",
                   nodeTypeColorClass[node.nodeType],
                 )}
               >
@@ -80,21 +80,21 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
                 Array preview
               </h3>
               {arrayValue.length > 0 && (
-                <p className="text-2xs tracking-[1px] uppercase text-dim">
+                <p className="text-2xs tracking-[1px] text-dim uppercase">
                   Showing {previewValues.length} of{" "}
                   {formatCount(arrayValue.length, "value", "values")}
                 </p>
               )}
             </div>
             {arrayValue.length === 0 ? (
-              <p className="h-[30px] flex items-center px-3 border border-line bg-base text-xs tracking-[0.5px] uppercase text-dim">
+              <p className="flex h-[30px] items-center border border-line bg-base px-3 text-xs tracking-[0.5px] text-dim uppercase">
                 Empty array
               </p>
             ) : (
               <div className="border border-line">
                 <div
                   aria-hidden="true"
-                  className="grid grid-cols-[54px_minmax(0,1fr)] items-center h-[30px] border-b border-line bg-panel-2 text-2xs tracking-[1.2px] uppercase text-dim"
+                  className="grid h-[30px] grid-cols-[54px_minmax(0,1fr)] items-center border-b border-line bg-panel-2 text-2xs tracking-[1.2px] text-dim uppercase"
                 >
                   <span className="px-3">Slot</span>
                   <span className="px-2">Value</span>
@@ -103,7 +103,7 @@ export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
                   {previewValues.map((value, offset) => (
                     <div
                       key={offset}
-                      className="grid grid-cols-[54px_minmax(0,1fr)] items-center min-h-[34px] border-b border-line last:border-b-0 bg-base hover:bg-hover"
+                      className="grid min-h-[34px] grid-cols-[54px_minmax(0,1fr)] items-center border-b border-line bg-base last:border-b-0 hover:bg-hover"
                     >
                       <dt className="px-3 text-dim">[{offset}]</dt>
                       <dd className="px-2 wrap-anywhere">{value}</dd>

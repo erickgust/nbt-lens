@@ -127,7 +127,9 @@ describe("useNbtDocument", () => {
 
     act(() => worker.succeed());
     await act(async () => loadFinished);
-    expect(result.current.documentState.current?.tree).toEqual(createTestModel());
+    expect(result.current.documentState.current?.tree).toEqual(
+      createTestModel(),
+    );
     expect(worker.terminate).toHaveBeenCalledOnce();
   });
 

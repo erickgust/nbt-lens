@@ -32,9 +32,7 @@ describe("searchNodes", () => {
           id: "path",
           name: "counts",
           nodeType: "Compound",
-          children: [
-            { id: "child", name: "total", nodeType: "Int", value: 4 },
-          ],
+          children: [{ id: "child", name: "total", nodeType: "Int", value: 4 }],
         },
       ],
     });
@@ -54,6 +52,9 @@ describe("searchNodes", () => {
   it("ignores case and surrounding whitespace, and returns nothing for a blank query", () => {
     const model = createTestModel();
     expect(resultIds(model, "  STONE ")).toEqual(["6"]);
-    expect(search(model, "   ")).toEqual({ results: [], matchedIds: new Set() });
+    expect(search(model, "   ")).toEqual({
+      results: [],
+      matchedIds: new Set(),
+    });
   });
 });

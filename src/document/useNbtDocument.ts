@@ -26,11 +26,19 @@ function documentReducer(
 ): DocumentState {
   switch (action.type) {
     case "loadStarted":
-      return { status: "loading", current: state.current, pendingFile: action.file };
+      return {
+        status: "loading",
+        current: state.current,
+        pendingFile: action.file,
+      };
     case "loadSucceeded":
       return { status: "ready", current: action.document };
     case "loadFailed":
-      return { status: "error", current: state.current, failedFile: action.file };
+      return {
+        status: "error",
+        current: state.current,
+        failedFile: action.file,
+      };
   }
 }
 
