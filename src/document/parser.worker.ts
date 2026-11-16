@@ -1,6 +1,6 @@
 import { parseNbtFile } from "../nbt/normalize";
 import type { ParseWorkerResponse } from "./parseInWorker";
-import { getNbtTransferables } from "./transferables";
+import { getFlatNbtTransferables } from "./transferables";
 
 type WorkerScope = {
   onmessage: ((event: MessageEvent<ArrayBuffer>) => void) | null;
@@ -11,10 +11,10 @@ const workerScope = globalThis as unknown as WorkerScope;
 
 workerScope.onmessage = async (event) => {
   try {
-    const root = await parseNbtFile(event.data);
+    const nbt = await parseNbtFile(event.data);
     workerScope.postMessage(
-      { type: "success", root },
-      getNbtTransferables(root),
+      { type: "success", nbt },
+      getFlatNbtTransferables(nbt),
     );
   } catch (error) {
     workerScope.postMessage({
