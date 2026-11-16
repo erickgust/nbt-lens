@@ -12,6 +12,16 @@ export function getNodeDisplayValue(node: NbtNode): string {
   return String(node.value);
 }
 
+const dateFormatter = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function formatDate(timestamp: number) {
+  return dateFormatter.format(timestamp);
+}
+
 export const numberFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });

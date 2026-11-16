@@ -1,12 +1,25 @@
-import { useRef, type ChangeEvent } from "react";
+import { useEffect, useRef, type ChangeEvent } from "react";
 import DocumentWorkspace from "./components/DocumentWorkspace";
 import EmptyState from "./components/EmptyState";
 import FileHeader from "./components/FileHeader";
 import { useNbtDocument } from "./document/useNbtDocument";
+import { isShortcut } from "./shortcuts";
 
 function App() {
   const { documentState, openFile } = useNbtDocument();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function handleOpenShortcut(event: KeyboardEvent) {
+      if (!isShortcut(event, "o")) return;
+
+      event.preventDefault();
+      fileInputRef.current?.click();
+    }
+
+    window.addEventListener("keydown", handleOpenShortcut);
+    return () => window.removeEventListener("keydown", handleOpenShortcut);
+  }, []);
 
   function openFilePicker() {
     fileInputRef.current?.click();
