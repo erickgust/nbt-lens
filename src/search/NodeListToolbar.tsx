@@ -16,6 +16,7 @@ export default function NodeListToolbar({
   const { isSearching, isPending, activeMatchIndex } = search;
   const matchCount = search.results.length;
   const nodeCount = formatCount(totalNodeCount, "node", "nodes");
+  const [nodeCountValue, nodeCountLabel] = nodeCount.split(" ");
   const matches = formatCount(matchCount, "match", "matches");
   const matchSummary =
     activeMatchIndex === null
@@ -23,32 +24,45 @@ export default function NodeListToolbar({
       : `${numberFormatter.format(activeMatchIndex + 1)} of ${matches} · ${nodeCount} total`;
 
   return (
-    <div className="flex min-h-[30px] shrink-0 items-center justify-between gap-x-4 border-b border-line bg-panel px-3 py-1 text-2xs tracking-[1.5px] text-dim uppercase tabular-nums">
+    <div className="flex min-h-7 shrink-0 items-center justify-between gap-x-4 border-b border-line px-3 text-label text-fg-3 uppercase">
       <span
-        className={isSearching ? "text-accent" : undefined}
+        className={isSearching ? "text-fg-2" : undefined}
         aria-live="polite"
       >
-        {isPending
-          ? "Searching…"
-          : isSearching
-            ? matchCount === 0
-              ? "No matching nodes"
-              : matchSummary
-            : nodeCount}
+        {isPending ? (
+          "Searching…"
+        ) : isSearching ? (
+          matchCount === 0 ? (
+            "No matching nodes"
+          ) : (
+            matchSummary
+          )
+        ) : (
+          <>
+            <span className="text-fg-2">{nodeCountValue}</span> {nodeCountLabel}
+          </>
+        )}
       </span>
       <span className="ml-auto text-right" aria-live="polite">
-        {!isSearching &&
-          `Parsed locally in ${numberFormatter.format(parseDurationMs)} ms`}
+        {!isSearching && (
+          <>
+            Parsed locally in{" "}
+            <span className="text-fg-2">
+              {numberFormatter.format(parseDurationMs)}
+            </span>{" "}
+            ms
+          </>
+        )}
       </span>
       {isSearching && (
-        <div className="-my-1 -mr-1.5 flex">
+        <div className="-mr-2 flex">
           <button
             type="button"
             aria-label="Previous match"
             title="Previous match (Shift+Enter)"
             disabled={isPending || matchCount === 0}
             onClick={search.selectPreviousMatch}
-            className="cursor-pointer p-1.5 text-fg hover:bg-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-35"
+            className="cursor-pointer rounded-xs p-2 text-fg-2 hover:bg-hover hover:text-fg disabled:cursor-not-allowed disabled:text-fg-4"
           >
             <ArrowUp
               className="size-3"
@@ -63,7 +77,7 @@ export default function NodeListToolbar({
             title="Next match (Enter)"
             disabled={isPending || matchCount === 0}
             onClick={search.selectNextMatch}
-            className="cursor-pointer p-1.5 text-fg hover:bg-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-35"
+            className="cursor-pointer rounded-xs p-2 text-fg-2 hover:bg-hover hover:text-fg disabled:cursor-not-allowed disabled:text-fg-4"
           >
             <ArrowDown
               className="size-3"
