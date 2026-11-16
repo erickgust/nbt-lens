@@ -5,10 +5,8 @@ import {
   type ChangeEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
-
-const isApplePlatform =
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
+import Kbd from "../components/Kbd";
+import { ariaShortcut, isShortcut, shortcutLabel } from "../shortcuts";
 
 type SearchFieldProps = {
   value: string;
@@ -27,17 +25,7 @@ export default function SearchField({
 
   useEffect(() => {
     function handleSearchShortcut(event: KeyboardEvent) {
-      const modifierPressed = isApplePlatform ? event.metaKey : event.ctrlKey;
-      if (
-        !modifierPressed ||
-        event.key.toLowerCase() !== "k" ||
-        event.altKey ||
-        event.shiftKey ||
-        event.isComposing ||
-        !inputRef.current
-      ) {
-        return;
-      }
+      if (!isShortcut(event, "k") || !inputRef.current) return;
 
       event.preventDefault();
       inputRef.current.focus();
@@ -61,9 +49,9 @@ export default function SearchField({
   }
 
   return (
-    <div className="relative shrink-0 border-b border-line p-2">
+    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-3 focus-within:border-accent">
       <SearchIcon
-        className="pointer-events-none absolute top-1/2 left-[19px] size-3.5 -translate-y-1/2 text-dim"
+        className="size-3.5 shrink-0 text-fg-3"
         strokeWidth={1.5}
         absoluteStrokeWidth
         aria-hidden="true"
@@ -73,19 +61,16 @@ export default function SearchField({
       </label>
       <input
         ref={inputRef}
-        aria-keyshortcuts={isApplePlatform ? "Meta+K" : "Control+K"}
+        aria-keyshortcuts={ariaShortcut("K")}
         value={value}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         type="text"
         id="search"
         placeholder="Search keys, values, or paths…"
-        className="h-7 w-full border border-line bg-base pr-16 pl-[31px] text-[1rem] tracking-[0.5px] outline-none placeholder:uppercase focus:border-accent sm:text-xs"
+        className="h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-body"
       />
-
-      <kbd className="absolute top-1/2 right-[19px] -translate-y-1/2 text-2xs tracking-[0.5px] text-dim">
-        {isApplePlatform ? "⌘ K" : "Ctrl K"}
-      </kbd>
+      <Kbd>{shortcutLabel("K")}</Kbd>
     </div>
   );
 }

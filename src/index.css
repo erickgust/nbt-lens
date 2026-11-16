@@ -1,40 +1,54 @@
 @import "tailwindcss";
 
 @theme {
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
 
-  --text-2xs: 0.6875rem;
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1rem;
+  --text-label--letter-spacing: 0.08em;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1rem;
   --text-body: 0.8125rem;
-  --text-title: 0.9375rem;
+  --text-body--line-height: 1.25rem;
+  --text-title: 1rem;
+  --text-title--line-height: 1.5rem;
 
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --animate-spin: spin 0.6s linear infinite;
 
-  --color-base: #0a0a0a;
-  --color-panel: #111111;
-  --color-panel-2: #1a1a1a;
-  --color-fg: #f0f0f0;
-  --color-dim: #8a8a8a;
-  --color-line: #2a2a2a;
-  --color-accent: #ffffff;
-  --color-accent-fg: #0a0a0a;
-  --color-tint: rgb(255 255 255 / 0.07);
-  --color-guide: #1e1e1e;
-  --color-hover: rgb(255 255 255 / 0.04);
+  --color-*: initial;
+  --color-canvas: #0b0b0c;
+  --color-panel: #111113;
+  --color-hover: #17171a;
+  --color-line: rgb(255 255 255 / 0.06);
+  --color-line-strong: rgb(255 255 255 / 0.1);
+  --color-fg: #ededed;
+  --color-fg-2: #a1a1a1;
+  --color-fg-3: #7a7a7a;
+  --color-fg-4: #3f3f3f;
+  --color-accent: #4c8dff;
+  --color-accent-tint: rgb(76 141 255 / 0.12);
   --color-danger: #ff5a5a;
+}
 
-  --color-type-byte: #4a4136;
-  --color-type-short: #51473a;
-  --color-type-int: #584c3c;
-  --color-type-long: #5f5240;
-  --color-type-float: #4a4a36;
-  --color-type-double: #52523c;
-  --color-type-string: #3a4a42;
-  --color-type-list: #38434f;
-  --color-type-compound: #3c4757;
-  --color-type-byte-array: #463d52;
-  --color-type-int-array: #4c4258;
-  --color-type-long-array: #52475e;
+@utility tree-guides {
+  width: calc(var(--depth) * --spacing(3));
+  background-image:
+    linear-gradient(var(--color-fg-3), var(--color-fg-3)),
+    repeating-linear-gradient(
+      to right,
+      transparent 0 calc(--spacing(2) - 1px),
+      var(--color-line) calc(--spacing(2) - 1px) --spacing(2),
+      transparent --spacing(2) --spacing(3)
+    );
+  background-size:
+    1px 100%,
+    auto;
+  background-repeat: no-repeat, repeat;
+  background-position:
+    calc(var(--active-guide) * --spacing(3) + --spacing(2) - 1px) 0,
+    0 0;
 }
 
 :root {
@@ -43,6 +57,11 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scrollbar-color: var(--color-fg-4) transparent;
+}
+
+* {
+  scrollbar-width: thin;
 }
 
 #root {
@@ -55,31 +74,26 @@
 
 body {
   margin: 0;
-  background: var(--color-base);
+  background: var(--color-canvas);
   color: var(--color-fg);
   font-family: var(--font-mono);
   font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-variant-numeric: tabular-nums;
 }
 
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--color-accent);
+@layer base {
+  :focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
 ::selection {
   background: var(--color-accent);
-  color: var(--color-accent-fg);
+  color: var(--color-canvas);
 }
 
 input::placeholder {
-  color: var(--color-dim);
-  letter-spacing: 1px;
+  color: var(--color-fg-3);
 }

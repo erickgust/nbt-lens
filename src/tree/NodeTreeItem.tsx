@@ -1,8 +1,8 @@
 import clsx from "clsx";
-import { ChevronDown } from "lucide-react";
-import { memo, type MouseEvent } from "react";
-import { getNodeDisplayValue } from "../nbt/format";
-import { nodeTypeColorClass, nodeTypeShortLabel } from "../nbt/nodeTypeStyle";
+import { ChevronRight } from "lucide-react";
+import { memo, type CSSProperties, type MouseEvent } from "react";
+import { getNodeDisplayValue, getNodePreview } from "../nbt/format";
+import { nodeTypeShortLabel } from "../nbt/nodeTypeStyle";
 import type { VisibleNbtRow } from "./tree";
 
 type NodeTreeItemProps = {
@@ -12,6 +12,7 @@ type NodeTreeItemProps = {
   size: number;
   isSelected: boolean;
   isSearchMatch: boolean;
+  activeGuide: number;
   onSelectNode: (nodeId: string) => void;
   onToggleNode: (nodeId: string) => void;
 };
@@ -23,12 +24,14 @@ function NodeTreeItem({
   size,
   isSelected,
   isSearchMatch,
+  activeGuide,
   onSelectNode,
   onToggleNode,
 }: NodeTreeItemProps) {
   const { node, depth, expanded } = row;
   const { name, nodeType } = node;
   const value = getNodeDisplayValue(node);
+  const preview = expanded ? value : getNodePreview(node);
 
   function handleToggle(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
@@ -47,22 +50,24 @@ function NodeTreeItem({
       aria-label={`${name}, ${nodeType}, ${value}`}
       onClick={() => onSelectNode(node.id)}
       className={clsx(
-        "absolute top-0 left-0 flex w-full cursor-pointer items-stretch border-l-2",
+        "absolute top-0 left-0 flex w-full cursor-pointer items-center border-l-2 pr-3",
         isSelected
-          ? "border-accent bg-tint"
+          ? "border-accent bg-accent-tint"
           : "border-transparent hover:bg-hover",
       )}
       style={{ height: size, transform: `translateY(${start}px)` }}
     >
-      {Array.from({ length: depth }, (_, index) => (
+      {depth > 0 && (
         <span
-          key={index}
           aria-hidden="true"
-          className="block w-3.5 shrink-0 border-r border-guide"
+          className="tree-guides shrink-0 self-stretch"
+          style={
+            { "--depth": depth, "--active-guide": activeGuide } as CSSProperties
+          }
         />
-      ))}
+      )}
       {expanded === undefined ? (
-        <span aria-hidden="true" className="w-[18px] shrink-0" />
+        <span aria-hidden="true" className="w-4 shrink-0" />
       ) : (
         <button
           type="button"
@@ -70,44 +75,37 @@ function NodeTreeItem({
           aria-label={`${expanded ? "Collapse" : "Expand"} ${name}`}
           title={`${expanded ? "Collapse" : "Expand"} ${name}`}
           onClick={handleToggle}
-          className="relative grid w-[18px] shrink-0 cursor-pointer place-items-center text-dim before:absolute before:-inset-x-[3px] before:inset-y-0 hover:text-fg focus-visible:outline-1 focus-visible:outline-accent"
+          className="relative grid w-4 shrink-0 cursor-pointer place-items-center self-stretch text-fg-3 before:absolute before:-inset-x-1 before:inset-y-0 hover:text-fg"
         >
-          <ChevronDown
+          <ChevronRight
             strokeWidth={1.5}
             absoluteStrokeWidth
             aria-hidden="true"
-            className={clsx("size-3", !expanded && "-rotate-90")}
+            className={clsx("size-2.5", expanded && "rotate-90")}
           />
         </button>
       )}
       <span
         aria-hidden="true"
         title={nodeType}
-        className={clsx(
-          "mr-[9px] grid h-4 w-7 shrink-0 place-items-center self-center text-2xs font-bold text-fg",
-          nodeTypeColorClass[nodeType],
-        )}
+        className="ml-1 w-8 shrink-0 text-label text-fg-3"
       >
         {nodeTypeShortLabel[nodeType]}
       </span>
       <span
         className={clsx(
-          "self-center text-xs whitespace-nowrap",
-          isSelected && "font-bold",
-          isSearchMatch && "bg-accent text-accent-fg",
-          isSearchMatch &&
-            isSelected &&
-            "outline-1 outline-offset-1 outline-accent",
+          "whitespace-nowrap",
+          isSearchMatch && "bg-accent-tint text-accent",
         )}
         title={name}
       >
         {name}
       </span>
       <span
-        className="ml-[11px] min-w-0 flex-1 self-center truncate pr-3 text-2xs text-dim"
-        title={value}
+        className="ml-3 min-w-0 flex-1 truncate text-meta text-fg-3"
+        title={preview}
       >
-        {value}
+        {preview}
       </span>
     </div>
   );

@@ -1,120 +1,188 @@
-import clsx from "clsx";
-import { Fragment } from "react";
-import { formatCount, getNodeDisplayValue } from "../nbt/format";
+import type { ReactNode } from "react";
+import { getPayloadByteSize } from "../nbt/byteSize";
+import {
+  formatCount,
+  formatSize,
+  formatUuid,
+  getNodeDisplayValue,
+  numberFormatter,
+} from "../nbt/format";
 import { isContainer } from "../nbt/node";
-import { nodeTypeColorClass } from "../nbt/nodeTypeStyle";
+import { nodeTypeTagId } from "../nbt/nodeTypeStyle";
+import { shortcutLabel } from "../shortcuts";
 import { formatNodePath, type IndexedNbtRow } from "../tree/tree";
+import NodeBreadcrumb from "./NodeBreadcrumb";
 
-const labelClassName =
-  "block mb-[7px] text-2xs tracking-[1.5px] uppercase text-dim";
-const fieldClassName =
-  "min-h-[30px] flex items-center px-2.5 py-1 border border-line bg-base text-body wrap-anywhere";
+const labelClassName = "text-label text-fg-3 uppercase";
+const namespacedIdPattern = /^([a-z0-9_.-]+):([a-z0-9_./-]+)$/;
+const keyboardHints = [
+  ["↑↓", "Navigate"],
+  ["←→", "Collapse/expand"],
+  [shortcutLabel("K"), "Search"],
+  ["↵", "Next match"],
+  [shortcutLabel("C"), "Copy path"],
+];
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 border-t border-line py-3">
+      <dt className={labelClassName}>{label}</dt>
+      <dd className="mt-1 wrap-anywhere whitespace-pre-wrap">{children}</dd>
+    </div>
+  );
+}
 
 type NodeInspectorProps = {
   selectedNode: IndexedNbtRow;
+  onSelectNode: (nodeId: string) => void;
 };
 
-export default function NodeInspector({ selectedNode }: NodeInspectorProps) {
+export default function NodeInspector({
+  selectedNode,
+  onSelectNode,
+}: NodeInspectorProps) {
   const node = selectedNode.node;
+  const typeLabel = node.nodeType.replace("Array", " Array");
   const arrayValue =
     !isContainer(node) && ArrayBuffer.isView(node.value) ? node.value : null;
   const previewValues = arrayValue
     ? [...arrayValue.slice(0, 20)].map(String)
     : [];
+  const scalarValue =
+    isContainer(node) || arrayValue ? null : getNodeDisplayValue(node);
+  const namespacedId =
+    node.nodeType === "String" ? namespacedIdPattern.exec(node.value) : null;
+  const uuid =
+    node.nodeType === "IntArray" && node.value.length === 4
+      ? formatUuid(node.value)
+      : null;
 
   return (
     <aside
       aria-labelledby="details-heading"
       className="flex min-h-0 min-w-0 flex-1 flex-col bg-panel"
     >
-      <p
-        title={formatNodePath(selectedNode.pathSegments)}
-        className="flex min-h-[42px] shrink-0 flex-wrap items-center gap-[5px] border-b border-line bg-base px-4 py-[11px] text-xs wrap-anywhere"
-      >
-        {selectedNode.pathSegments.map((segment, index) => {
-          const isLast = index === selectedNode.pathSegments.length - 1;
-          return (
-            <Fragment key={index}>
-              {index > 0 && <span className="text-dim">›</span>}
-              <span className={isLast ? "font-bold text-accent" : undefined}>
-                {segment}
-              </span>
-            </Fragment>
-          );
-        })}
-      </p>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-4 py-[18px]">
-        <dl className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-end gap-3.5">
-            <div className="min-w-[200px] flex-1">
-              <dt className={labelClassName}>Name</dt>
-              <dd>
-                <h2 id="details-heading" className={fieldClassName}>
-                  {node.name}
-                </h2>
-              </dd>
-            </div>
-            <div>
-              <dt className={labelClassName}>Type</dt>
-              <dd
-                className={clsx(
-                  "flex h-[30px] items-center px-3 text-2xs font-bold tracking-[1px] uppercase",
-                  nodeTypeColorClass[node.nodeType],
-                )}
+      <NodeBreadcrumb row={selectedNode} onSelectNode={onSelectNode} />
+      <div className="@container min-h-0 flex-1 overflow-auto p-6">
+        <div className="flex max-w-3xl flex-col gap-6">
+          <header className="flex flex-col gap-1">
+            <div className="flex items-center gap-3">
+              <h2
+                id="details-heading"
+                className="min-w-0 text-title font-medium wrap-anywhere"
               >
-                {node.nodeType}
-              </dd>
+                {node.name}
+              </h2>
+              <span className="shrink-0 rounded-xs border border-line-strong px-1 text-label text-fg-2 uppercase">
+                {typeLabel}
+              </span>
             </div>
-          </div>
-          <div>
-            <dt className={labelClassName}>Value</dt>
-            <dd className={clsx(fieldClassName, "whitespace-pre-wrap")}>
-              {getNodeDisplayValue(node)}
-            </dd>
-          </div>
-        </dl>
-        {arrayValue !== null && (
-          <section aria-labelledby="array-preview-heading">
-            <div className="flex justify-between gap-3">
-              <h3 id="array-preview-heading" className={labelClassName}>
-                Array preview
-              </h3>
-              {arrayValue.length > 0 && (
-                <p className="text-2xs tracking-[1px] text-dim uppercase">
-                  Showing {previewValues.length} of{" "}
-                  {formatCount(arrayValue.length, "value", "values")}
-                </p>
-              )}
-            </div>
-            {arrayValue.length === 0 ? (
-              <p className="flex h-[30px] items-center border border-line bg-base px-3 text-xs tracking-[0.5px] text-dim uppercase">
-                Empty array
-              </p>
-            ) : (
-              <div className="border border-line">
-                <div
-                  aria-hidden="true"
-                  className="grid h-[30px] grid-cols-[54px_minmax(0,1fr)] items-center border-b border-line bg-panel-2 text-2xs tracking-[1.2px] text-dim uppercase"
-                >
-                  <span className="px-3">Slot</span>
-                  <span className="px-2">Value</span>
+            <p className="text-meta wrap-anywhere text-fg-3">
+              {formatNodePath(selectedNode.pathSegments)}
+            </p>
+          </header>
+
+          {(scalarValue !== null || uuid) && (
+            <dl className="grid grid-cols-2 gap-x-6">
+              {scalarValue !== null && (
+                <div className="col-span-full">
+                  <Field label="Value">
+                    {scalarValue === "" ? (
+                      <span className="text-fg-3">Empty string</span>
+                    ) : (
+                      scalarValue
+                    )}
+                  </Field>
                 </div>
-                <dl className="text-xs">
+              )}
+              {namespacedId && (
+                <>
+                  <Field label="Namespace">{namespacedId[1]}</Field>
+                  <Field label="ID path">{namespacedId[2]}</Field>
+                </>
+              )}
+              {uuid && (
+                <div className="col-span-full">
+                  <Field label="UUID">{uuid}</Field>
+                </div>
+              )}
+            </dl>
+          )}
+
+          {arrayValue !== null && (
+            <section aria-labelledby="array-preview-heading">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 id="array-preview-heading" className={labelClassName}>
+                  Array preview
+                </h3>
+                {arrayValue.length > 0 && (
+                  <p className={labelClassName}>
+                    Showing {previewValues.length} of{" "}
+                    {formatCount(arrayValue.length, "value", "values")}
+                  </p>
+                )}
+              </div>
+              {arrayValue.length === 0 ? (
+                <p className="mt-2 border-t border-line py-2 text-fg-3">
+                  Empty array
+                </p>
+              ) : (
+                <dl className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(--spacing(48),1fr))] gap-x-6 text-meta">
                   {previewValues.map((value, offset) => (
                     <div
                       key={offset}
-                      className="grid min-h-[34px] grid-cols-[54px_minmax(0,1fr)] items-center border-b border-line bg-base last:border-b-0 hover:bg-hover"
+                      className="flex gap-3 border-t border-line py-1"
                     >
-                      <dt className="px-3 text-dim">[{offset}]</dt>
-                      <dd className="px-2 wrap-anywhere">{value}</dd>
+                      <dt className="w-8 shrink-0 text-right text-fg-3">
+                        [{offset}]
+                      </dt>
+                      <dd className="min-w-0 wrap-anywhere">{value}</dd>
                     </div>
                   ))}
                 </dl>
-              </div>
+              )}
+            </section>
+          )}
+
+          <dl className="grid grid-cols-2 gap-x-6 border-b border-line @md:grid-cols-3">
+            <Field label="Type">{typeLabel}</Field>
+            <Field label="Tag ID">{nodeTypeTagId[node.nodeType]}</Field>
+            <Field label="Depth">{selectedNode.depth}</Field>
+            <Field label="Position">
+              {numberFormatter.format(selectedNode.positionInSet)}
+              <span className="text-fg-3">
+                {" / "}
+                {numberFormatter.format(selectedNode.setSize)}
+              </span>
+            </Field>
+            <Field label="Parent">
+              {selectedNode.pathSegments.at(-2) ?? (
+                <span className="text-fg-3">None</span>
+              )}
+            </Field>
+            <Field label="Byte size">
+              {formatSize(getPayloadByteSize(node))}
+            </Field>
+            {isContainer(node) && (
+              <Field label="Children">
+                {numberFormatter.format(node.children.length)}
+              </Field>
             )}
-          </section>
-        )}
+            {arrayValue !== null && (
+              <Field label="Length">
+                {numberFormatter.format(arrayValue.length)}
+              </Field>
+            )}
+          </dl>
+        </div>
       </div>
+      <footer className="hidden shrink-0 flex-wrap gap-x-4 border-t border-line px-6 py-1 text-label text-fg-3 uppercase md:flex">
+        {keyboardHints.map(([keys, action]) => (
+          <span key={action}>
+            <kbd className="font-mono text-fg-2">{keys}</kbd> {action}
+          </span>
+        ))}
+      </footer>
     </aside>
   );
 }

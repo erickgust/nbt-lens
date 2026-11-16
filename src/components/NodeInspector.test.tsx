@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { NbtNode } from "../nbt/node";
 import { createNbtTreeModel } from "../tree/tree";
 import NodeInspector from "./NodeInspector";
@@ -18,7 +18,7 @@ describe("NodeInspector", () => {
     const row = model.rowById.get(node.id);
     if (!row) throw new Error("Expected indexed array");
 
-    render(<NodeInspector selectedNode={row} />);
+    render(<NodeInspector selectedNode={row} onSelectNode={vi.fn()} />);
     const preview = screen.getByRole("region", { name: "Array preview" });
     expect(within(preview).getByText("Showing 2 of 2 values")).toBeVisible();
     for (const value of tag.value) {
@@ -40,13 +40,21 @@ describe("NodeInspector", () => {
     }
 
     const { rerender } = render(
-      <NodeInspector selectedNode={arrayRow(new Int8Array(25))} />,
+      <NodeInspector
+        selectedNode={arrayRow(new Int8Array(25))}
+        onSelectNode={vi.fn()}
+      />,
     );
     const preview = screen.getByRole("region", { name: "Array preview" });
     expect(within(preview).getByText("Showing 20 of 25 values")).toBeVisible();
     expect(within(preview).getAllByRole("term")).toHaveLength(20);
 
-    rerender(<NodeInspector selectedNode={arrayRow(new Int8Array())} />);
+    rerender(
+      <NodeInspector
+        selectedNode={arrayRow(new Int8Array())}
+        onSelectNode={vi.fn()}
+      />,
+    );
     expect(screen.getByText("Empty array")).toBeVisible();
     expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
   });
