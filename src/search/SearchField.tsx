@@ -67,7 +67,7 @@ export default function SearchField({
         onKeyDown={handleKeyDown}
         type="text"
         id="search"
-        placeholder="Search keys, values, or paths…"
+        placeholder="Search keys, values, paths, or key=value…"
         className="h-full min-w-0 flex-1 bg-transparent text-base outline-none sm:text-body"
       />
       <Kbd>{shortcutLabel("K")}</Kbd>

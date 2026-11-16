@@ -110,6 +110,99 @@ describe("searchNodes", () => {
   });
 });
 
+describe("key=value search", () => {
+  const model = createNbtTreeModel({
+    name: "root",
+    nodeType: "Compound",
+    children: [
+      {
+        name: "Items",
+        nodeType: "List",
+        children: [
+          {
+            name: "[0]",
+            nodeType: "Compound",
+            children: [
+              { name: "id", nodeType: "String", value: "minecraft:stone" },
+              { name: "Count", nodeType: "Byte", value: 64 },
+            ],
+          },
+          {
+            name: "[1]",
+            nodeType: "Compound",
+            children: [
+              { name: "id", nodeType: "String", value: "minecraft:dirt" },
+              { name: "Count", nodeType: "Byte", value: 64 },
+            ],
+          },
+          {
+            name: "[2]",
+            nodeType: "Compound",
+            children: [
+              { name: "id", nodeType: "String", value: "minecraft:stone" },
+              { name: "Count", nodeType: "Byte", value: 1 },
+              {
+                name: "tag",
+                nodeType: "Compound",
+                children: [{ name: "Count", nodeType: "Byte", value: 64 }],
+              },
+            ],
+          },
+        ],
+      },
+      { name: "ItemCount", nodeType: "Int", value: 64 },
+      { name: "note", nodeType: "String", value: "a=b and Item 5" },
+    ],
+  });
+
+  it("matches a tag by name and value, putting exact names first", () => {
+    expect(results(model, "count=64")).toEqual([4, 7, 12, 13]);
+    expect(results(model, "Count=6")).toEqual([4, 7, 12, 13]);
+    expect(results(model, "id=stone")).toEqual([3, 9]);
+    expect(results(model, "count=99")).toEqual([]);
+  });
+
+  it("matches by name alone or value alone when one side is empty", () => {
+    expect(results(model, "itemcount=")).toEqual([13]);
+    expect(results(model, "=minecraft:dirt")).toEqual([6]);
+    expect(results(model, "note=a=b")).toEqual([14]);
+  });
+
+  it("matches compounds whose direct children satisfy every part", () => {
+    expect(results(model, "id=stone count=64")).toEqual([2]);
+    expect(results(model, "  ID=minecraft  Count=64 ")).toEqual([2, 5]);
+    expect(results(model, "id=stone count=1")).toEqual([8]);
+    expect(results(model, "id=dirt count=1")).toEqual([]);
+
+    const { isMatch } = search(model, "id=stone count=64");
+    expect([2, 3, 4, 8].map(isMatch)).toEqual([true, false, false, false]);
+  });
+
+  it("counts each part once, however many children match it", () => {
+    const counts = createNbtTreeModel({
+      name: "root",
+      nodeType: "Compound",
+      children: [
+        { name: "Count", nodeType: "Byte", value: 1 },
+        { name: "MaxCount", nodeType: "Byte", value: 1 },
+      ],
+    });
+
+    expect(results(counts, "count=1 id=1")).toEqual([]);
+    expect(results(counts, "count=1 max=1")).toEqual([0]);
+  });
+
+  it("never matches lists, even when their items satisfy every part", () => {
+    expect(results(model, "[0]= [1]=")).toEqual([]);
+  });
+
+  it("keeps plain queries as one substring, spaces included", () => {
+    expect(results(model, "item 5")).toEqual([14]);
+    expect(results(model, "id=stone extra")).toEqual([]);
+    expect(results(model, "=")).toEqual([14]);
+  });
+});
+
 function createWideModel(itemCount: number) {
   return createNbtTreeModel({
     name: "root",
