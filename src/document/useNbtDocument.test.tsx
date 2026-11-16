@@ -1,9 +1,16 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NbtNode } from "../nbt/node";
+import type { FlatNbt } from "../nbt/normalize";
 import { createTestModel } from "../test/fixtures";
 import type { ParseWorkerResponse } from "./parseInWorker";
 import { useNbtDocument } from "./useNbtDocument";
+
+vi.mock("../nbt/normalize", () => ({ inflateNbt: (nbt: unknown) => nbt }));
+
+function asFlatNbt(root: NbtNode) {
+  return root as unknown as FlatNbt;
+}
 
 class MockParserWorker {
   onmessage: ((event: MessageEvent<ParseWorkerResponse>) => void) | null = null;
@@ -17,7 +24,7 @@ class MockParserWorker {
   }
 
   succeed(model = createTestModel()) {
-    this.respond({ type: "success", root: model.root });
+    this.respond({ type: "success", nbt: asFlatNbt(model.root) });
   }
 
   fail(message = "Invalid NBT") {
@@ -142,7 +149,9 @@ describe("useNbtDocument", () => {
     });
     const worker = await startedWorker();
 
-    act(() => worker.respond({ type: "success", root: unindexableRoot }));
+    act(() =>
+      worker.respond({ type: "success", nbt: asFlatNbt(unindexableRoot) }),
+    );
     await act(async () => loadFinished);
 
     expect(result.current.documentState).toMatchObject({

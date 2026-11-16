@@ -1,7 +1,8 @@
 import type { NbtNode } from "../nbt/node";
+import { inflateNbt, type FlatNbt } from "../nbt/normalize";
 
 export type ParseWorkerResponse =
-  | { type: "success"; root: NbtNode }
+  | { type: "success"; nbt: FlatNbt }
   | { type: "failure"; message: string };
 
 export function parseInWorker(
@@ -34,8 +35,13 @@ export function parseInWorker(
 
     signal.addEventListener("abort", abort);
     worker.onmessage = ({ data }: MessageEvent<ParseWorkerResponse>) => {
-      if (data.type === "success") settle(() => resolve(data.root));
-      else fail(new Error(data.message));
+      if (data.type === "failure") return fail(new Error(data.message));
+      try {
+        const root = inflateNbt(data.nbt);
+        settle(() => resolve(root));
+      } catch (error) {
+        fail(error);
+      }
     };
     worker.onerror = (event) => {
       fail(new Error(event.message || "Parser worker failed"));

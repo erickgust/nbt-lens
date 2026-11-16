@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Float32, Int8, Int16, Int32, NBTData } from "nbtify";
-import { normalizeNbt } from "./normalize";
+import { getFlatNbtTransferables } from "../document/transferables";
+import { flattenNbt, inflateNbt, normalizeNbt } from "./normalize";
 import { isContainer } from "./node";
 
 describe("normalizeNbt", () => {
@@ -81,5 +82,81 @@ describe("normalizeNbt", () => {
         data: { missing: undefined },
       } as unknown as NBTData),
     ).toThrow('Unsupported NBT value for tag "missing"');
+  });
+});
+
+describe("flat NBT round trip", () => {
+  it("keeps names, values, ids and list order through a structured clone", () => {
+    const sharedBuffer = new ArrayBuffer(32);
+    const nbt = new NBTData(
+      {
+        "İ.Σ": "Σ\uD800",
+        "": [1n, { "dot.name": "value" }, []],
+        bytes: new Int8Array(sharedBuffer, 0, 3).fill(-1),
+        ints: new Uint32Array(sharedBuffer, 4, 3).fill(4_000_000_000),
+        longs: new BigInt64Array(sharedBuffer, 16, 2).fill(-5n),
+        empty: {},
+        double: -0.5,
+      },
+      { rootName: "root" },
+    );
+
+    const flat = flattenNbt(nbt);
+    const received = structuredClone(flat, {
+      transfer: getFlatNbtTransferables(flat),
+    });
+
+    expect(flat.types.byteLength).toBe(0);
+    expect(inflateNbt(received)).toEqual({
+      id: "0",
+      name: "root",
+      nodeType: "Compound",
+      children: [
+        { id: "1", name: "İ.Σ", nodeType: "String", value: "Σ\uD800" },
+        {
+          id: "2",
+          name: "",
+          nodeType: "List",
+          children: [
+            { id: "3", name: "[0]", nodeType: "Long", value: 1n },
+            {
+              id: "4",
+              name: "[1]",
+              nodeType: "Compound",
+              children: [
+                {
+                  id: "5",
+                  name: "dot.name",
+                  nodeType: "String",
+                  value: "value",
+                },
+              ],
+            },
+            { id: "6", name: "[2]", nodeType: "List", children: [] },
+          ],
+        },
+        {
+          id: "7",
+          name: "bytes",
+          nodeType: "ByteArray",
+          value: new Int8Array([-1, -1, -1]),
+        },
+        {
+          id: "8",
+          name: "ints",
+          nodeType: "IntArray",
+          value: new Uint32Array([4e9, 4e9, 4e9]),
+        },
+        {
+          id: "9",
+          name: "longs",
+          nodeType: "LongArray",
+          value: new BigInt64Array([-5n, -5n]),
+        },
+        { id: "10", name: "empty", nodeType: "Compound", children: [] },
+        { id: "11", name: "double", nodeType: "Double", value: -0.5 },
+      ],
+    });
+    expect(sharedBuffer.byteLength).toBe(32);
   });
 });

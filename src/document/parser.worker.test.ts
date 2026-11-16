@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { write } from "nbtify";
+import { inflateNbt } from "../nbt/normalize";
 import type { ParseWorkerResponse } from "./parseInWorker";
 
 // Run the real handler without starting a browser worker. Copying each response
@@ -52,7 +53,7 @@ afterEach(() => {
 });
 
 describe("parser worker responses", () => {
-  it("returns the parsed arrays and transfers their buffers, leaving the input attached", async () => {
+  it("returns the flat document and transfers its buffers, leaving the input attached", async () => {
     const worker = await startParserWorker();
     const inputBuffer = await createBinaryFileWithArrays();
     const originalInputSize = inputBuffer.byteLength;
@@ -65,7 +66,7 @@ describe("parser worker responses", () => {
     if (response.type !== "success") {
       throw new Error("Expected the worker to parse the valid binary file");
     }
-    expect(response.root).toMatchObject({
+    expect(inflateNbt(response.nbt)).toMatchObject({
       nodeType: "Compound",
       children: [
         { name: "bytes", nodeType: "ByteArray", value: new Int8Array([-1, 2]) },
@@ -78,8 +79,11 @@ describe("parser worker responses", () => {
       ],
     });
 
-    const buffersToTransfer = worker.postMessage.mock.calls[0]![1];
-    expect(buffersToTransfer).toHaveLength(3);
+    const sentNbt = worker.postMessage.mock.calls[0]![0];
+    if (sentNbt.type !== "success")
+      throw new Error("Expected a success response");
+    expect(sentNbt.nbt.arrayBytes.byteLength).toBe(0);
+    expect(sentNbt.nbt.types.byteLength).toBe(0);
     expect(inputBuffer.byteLength).toBe(originalInputSize);
   });
 
