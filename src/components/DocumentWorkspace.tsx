@@ -78,7 +78,12 @@ export default function DocumentWorkspace({
         onKeyDown={resizeFromKeyboard}
         className="relative z-10 hidden w-px shrink-0 cursor-col-resize touch-none bg-line transition-colors duration-150 before:absolute before:-inset-x-1 before:inset-y-0 hover:bg-fg-4 focus-visible:bg-accent active:bg-accent md:block"
       />
-      {tree.selectedNode && <NodeInspector selectedNode={tree.selectedNode} />}
+      {tree.selectedNode && (
+        <NodeInspector
+          selectedNode={tree.selectedNode}
+          onSelectNode={tree.selectNode}
+        />
+      )}
     </div>
   );
 }
