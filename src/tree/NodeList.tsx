@@ -11,9 +11,12 @@ import {
   useRef,
   type KeyboardEvent,
 } from "react";
+import { isShortcut } from "../shortcuts";
 import NodeTreeItem from "./NodeTreeItem";
-import type { ScrollRequest } from "./tree";
+import { formatNodePath, type ScrollRequest } from "./tree";
 import type { NodeTree } from "./useNodeTree";
+
+const ROW_HEIGHT_PX = 28;
 
 type NodeListProps = {
   tree: NodeTree;
@@ -40,6 +43,14 @@ function NodeList({
   const itemIdPrefix = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
   const handledRequest = useRef<ScrollRequest | null>(null);
+  const followedSelection = useRef(selectedNodeId);
+  const selectedRow = rows[visibleIndexById.get(selectedNodeId) ?? -1];
+  const guideDepth = selectedRow
+    ? selectedRow.depth - (selectedRow.expanded ? 0 : 1)
+    : -1;
+  const guideId = selectedRow?.expanded
+    ? selectedRow.node.id
+    : selectedRow?.ancestorIds[guideDepth];
   const getItemKey = useCallback(
     (index: number) => rows[index]!.node.id,
     [rows],
@@ -60,11 +71,21 @@ function NodeList({
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 26,
+    estimateSize: () => ROW_HEIGHT_PX,
     getItemKey,
     rangeExtractor,
     overscan: 5,
   });
+
+  useLayoutEffect(() => {
+    if (followedSelection.current === selectedNodeId) return;
+
+    const index = visibleIndexById.get(selectedNodeId);
+    if (index === undefined) return;
+
+    virtualizer.scrollToIndex(index, { align: "auto" });
+    followedSelection.current = selectedNodeId;
+  }, [selectedNodeId, virtualizer, visibleIndexById]);
 
   useLayoutEffect(() => {
     if (!scrollRequest || handledRequest.current === scrollRequest) return;
@@ -82,9 +103,7 @@ function NodeList({
 
   function moveSelection(index: number) {
     const row = rows[index];
-    if (!row) return;
-    virtualizer.scrollToIndex(index, { align: "auto" });
-    selectNode(row.node.id);
+    if (row) selectNode(row.node.id);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -92,6 +111,13 @@ function NodeList({
     const currentRow =
       currentIndex === undefined ? undefined : rows[currentIndex];
     if (currentIndex === undefined || !currentRow) return;
+
+    if (isShortcut(event.nativeEvent, "c")) {
+      void navigator.clipboard?.writeText(
+        formatNodePath(currentRow.pathSegments),
+      );
+      return;
+    }
 
     switch (event.key) {
       case "ArrowDown":
@@ -166,7 +192,7 @@ function NodeList({
       aria-activedescendant={itemId(selectedNodeId)}
       aria-busy={isBusy}
       onKeyDown={handleKeyDown}
-      className="min-h-0 flex-1 overflow-auto py-0.5 focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-accent"
+      className="min-h-0 flex-1 overflow-auto py-1 focus-visible:-outline-offset-1"
     >
       <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((item) => {
@@ -181,6 +207,12 @@ function NodeList({
                 size={item.size}
                 isSelected={row.node.id === selectedNodeId}
                 isSearchMatch={matchedIds.has(row.node.id)}
+                activeGuide={
+                  guideId !== undefined &&
+                  row.ancestorIds[guideDepth] === guideId
+                    ? guideDepth
+                    : -1
+                }
                 onSelectNode={handleSelectNode}
                 onToggleNode={handleToggleNode}
               />

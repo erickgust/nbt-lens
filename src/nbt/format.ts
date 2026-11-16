@@ -12,6 +12,19 @@ export function getNodeDisplayValue(node: NbtNode): string {
   return String(node.value);
 }
 
+export function getNodePreview(node: NbtNode): string {
+  if (node.nodeType !== "Compound" || node.children.length === 0) {
+    return getNodeDisplayValue(node);
+  }
+
+  const names = node.children
+    .slice(0, 4)
+    .map((child) => child.name)
+    .join(", ");
+  const more = node.children.length > 4 ? "…" : "";
+  return `${numberFormatter.format(node.children.length)} · ${names}${more}`;
+}
+
 const dateFormatter = new Intl.DateTimeFormat("en-CA", {
   year: "numeric",
   month: "2-digit",
