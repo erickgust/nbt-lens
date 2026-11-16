@@ -8,6 +8,7 @@ import type { LoadedDocument } from "../document/useNbtDocument";
 import { useNodeTree } from "../tree/useNodeTree";
 import NodeBrowser from "./NodeBrowser";
 import NodeInspector from "./NodeInspector";
+import StatusBar from "./StatusBar";
 
 const MIN_BROWSER_WIDTH = 20;
 const MAX_BROWSER_WIDTH = 70;
@@ -56,34 +57,41 @@ export default function DocumentWorkspace({
   }
 
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col md:flex-row"
-      style={{ "--browser-width": `${browserWidth}%` } as CSSProperties}
-    >
-      <NodeBrowser
-        parseDurationMs={document.parseDurationMs}
-        tree={tree}
-        isLoading={isLoading}
-      />
+    <div className="flex min-h-0 flex-1 flex-col">
       <div
-        role="separator"
-        tabIndex={0}
-        aria-orientation="vertical"
-        aria-label="Resize node tree"
-        aria-valuenow={Math.round(browserWidth)}
-        aria-valuemin={MIN_BROWSER_WIDTH}
-        aria-valuemax={MAX_BROWSER_WIDTH}
-        onPointerDown={startResize}
-        onPointerMove={resize}
-        onKeyDown={resizeFromKeyboard}
-        className="relative z-10 hidden w-px shrink-0 cursor-col-resize touch-none bg-line transition-colors duration-150 before:absolute before:-inset-x-1 before:inset-y-0 hover:bg-fg-4 focus-visible:bg-accent active:bg-accent md:block"
-      />
-      {tree.selectedNode && (
-        <NodeInspector
-          selectedNode={tree.selectedNode}
-          onSelectNode={tree.selectNode}
+        className="flex min-h-0 flex-1 flex-col md:flex-row"
+        style={{ "--browser-width": `${browserWidth}%` } as CSSProperties}
+      >
+        <NodeBrowser
+          parseDurationMs={document.parseDurationMs}
+          tree={tree}
+          isLoading={isLoading}
         />
-      )}
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="vertical"
+          aria-label="Resize node tree"
+          aria-valuenow={Math.round(browserWidth)}
+          aria-valuemin={MIN_BROWSER_WIDTH}
+          aria-valuemax={MAX_BROWSER_WIDTH}
+          onPointerDown={startResize}
+          onPointerMove={resize}
+          onKeyDown={resizeFromKeyboard}
+          className="relative z-10 hidden w-px shrink-0 cursor-col-resize touch-none bg-line transition-colors duration-150 before:absolute before:-inset-x-1 before:inset-y-0 hover:bg-fg-4 focus-visible:bg-accent active:bg-accent md:block"
+        />
+        {tree.selectedNode && (
+          <NodeInspector
+            selectedNode={tree.selectedNode}
+            onSelectNode={tree.selectNode}
+          />
+        )}
+      </div>
+      <StatusBar
+        selectedNode={tree.selectedNode}
+        nodeCount={tree.model.rows.length}
+        parseDurationMs={document.parseDurationMs}
+      />
     </div>
   );
 }
