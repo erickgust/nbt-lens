@@ -170,7 +170,102 @@ function forEachMatch(
   }
 }
 
+type KeyValuePart = { key: string; value: string };
+
 const noMatches: SearchNodeResult = { results: [], isMatch: () => false };
+
+function parseKeyValueParts(normalizedQuery: string): KeyValuePart[] | null {
+  const tokens = normalizedQuery.split(/\s+/);
+  if (!tokens.every((token) => token.includes("="))) return null;
+
+  const parts = tokens
+    .map((token) => {
+      const separator = token.indexOf("=");
+      return {
+        key: token.slice(0, separator),
+        value: token.slice(separator + 1),
+      };
+    })
+    .filter(({ key, value }) => key || value);
+  return parts.length > 0 ? parts : null;
+}
+
+function rankNameMatches(
+  index: SearchIndex,
+  query: string,
+  ranks: Uint8Array,
+): void {
+  const names = getNames(index);
+  forEachMatch(names, query, (nodeIndex, offset) => {
+    const isWholeName =
+      offset === names.starts[nodeIndex] &&
+      names.starts[nodeIndex + 1]! - offset === query.length;
+    ranks[nodeIndex] = isWholeName ? EXACT_NAME : PARTIAL_NAME;
+  });
+}
+
+function rankTextMatches(index: SearchIndex, query: string): Uint8Array {
+  const ranks = new Uint8Array(index.model.nodes.length);
+  rankNameMatches(index, query, ranks);
+
+  function markPathOrValue(nodeIndex: number) {
+    if (ranks[nodeIndex] === NO_MATCH) ranks[nodeIndex] = PATH_OR_VALUE;
+  }
+  if (query.includes(".")) {
+    forEachMatch(getPaths(index), query, markPathOrValue);
+  }
+  forEachMatch(getValues(index), query, markPathOrValue);
+  return ranks;
+}
+
+function rankKeyValueMatches(
+  index: SearchIndex,
+  { key, value }: KeyValuePart,
+): Uint8Array {
+  const count = index.model.nodes.length;
+  const ranks = new Uint8Array(count);
+  if (key) rankNameMatches(index, key, ranks);
+  else ranks.fill(PARTIAL_NAME);
+  if (!value) return ranks;
+
+  const valueMatches = new Uint8Array(count);
+  forEachMatch(getValues(index), value, (nodeIndex) => {
+    valueMatches[nodeIndex] = 1;
+  });
+  for (let nodeIndex = 0; nodeIndex < count; nodeIndex++) {
+    if (!valueMatches[nodeIndex]) ranks[nodeIndex] = NO_MATCH;
+  }
+  return ranks;
+}
+
+function rankCompoundMatches(
+  index: SearchIndex,
+  parts: readonly KeyValuePart[],
+): Uint8Array {
+  const { nodes, parents } = index.model;
+  const satisfiedParts = new Uint32Array(nodes.length);
+  const lastSatisfiedPart = new Int32Array(nodes.length).fill(-1);
+
+  parts.forEach((part, partIndex) => {
+    const partRanks = rankKeyValueMatches(index, part);
+    for (let nodeIndex = 0; nodeIndex < nodes.length; nodeIndex++) {
+      const parent = parents[nodeIndex]!;
+      if (partRanks[nodeIndex] === NO_MATCH || parent === -1) continue;
+      if (lastSatisfiedPart[parent] === partIndex) continue;
+      lastSatisfiedPart[parent] = partIndex;
+      satisfiedParts[parent]!++;
+    }
+  });
+
+  const ranks = new Uint8Array(nodes.length);
+  for (let nodeIndex = 0; nodeIndex < nodes.length; nodeIndex++) {
+    const isMatchingCompound =
+      satisfiedParts[nodeIndex] === parts.length &&
+      nodes[nodeIndex]!.nodeType === "Compound";
+    if (isMatchingCompound) ranks[nodeIndex] = EXACT_NAME;
+  }
+  return ranks;
+}
 
 export function searchNodes(
   index: SearchIndex,
@@ -179,22 +274,12 @@ export function searchNodes(
   const normalizedQuery = normalizeQuery(query);
   if (!normalizedQuery) return noMatches;
 
-  const ranks = new Uint8Array(index.model.nodes.length);
-  const names = getNames(index);
-  forEachMatch(names, normalizedQuery, (nodeIndex, offset) => {
-    const isWholeName =
-      offset === names.starts[nodeIndex] &&
-      names.starts[nodeIndex + 1]! - offset === normalizedQuery.length;
-    ranks[nodeIndex] = isWholeName ? EXACT_NAME : PARTIAL_NAME;
-  });
-
-  function markPathOrValue(nodeIndex: number) {
-    if (ranks[nodeIndex] === NO_MATCH) ranks[nodeIndex] = PATH_OR_VALUE;
-  }
-  if (normalizedQuery.includes(".")) {
-    forEachMatch(getPaths(index), normalizedQuery, markPathOrValue);
-  }
-  forEachMatch(getValues(index), normalizedQuery, markPathOrValue);
+  const parts = parseKeyValueParts(normalizedQuery);
+  const ranks = !parts
+    ? rankTextMatches(index, normalizedQuery)
+    : parts.length === 1
+      ? rankKeyValueMatches(index, parts[0]!)
+      : rankCompoundMatches(index, parts);
 
   const buckets: [number[], number[], number[]] = [[], [], []];
   for (let nodeIndex = 0; nodeIndex < ranks.length; nodeIndex++) {
