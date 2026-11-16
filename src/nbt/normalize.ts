@@ -228,7 +228,6 @@ export function inflateNbt(flat: FlatNbt): NbtNode {
   }
 
   function inflate(index: number, name: string): NbtNode {
-    const id = String(index);
     const nodeType = NODE_TYPES[types[index]!]!;
     const nameEnd = nameEnds[index]!;
     const valueStart = nameEnd === UNNAMED ? textStarts[index] : nameEnd;
@@ -250,40 +249,36 @@ export function inflateNbt(flat: FlatNbt): NbtNode {
               : text.slice(textStarts[child], childNameEnd);
           children.push(inflate(child, childName));
         }
-        return { id, name, nodeType, children };
+        return { name, nodeType, children };
       }
       case "String":
         return {
-          id,
           name,
           nodeType,
           value: text.slice(valueStart, textEnds[index]),
         };
       case "Long":
-        return { id, name, nodeType, value: longs[index]! };
+        return { name, nodeType, value: longs[index]! };
       case "ByteArray":
         return {
-          id,
           name,
           nodeType,
           value: arrayAt(index) as Int8Array | Uint8Array,
         };
       case "IntArray":
         return {
-          id,
           name,
           nodeType,
           value: arrayAt(index) as Int32Array | Uint32Array,
         };
       case "LongArray":
         return {
-          id,
           name,
           nodeType,
           value: arrayAt(index) as BigInt64Array | BigUint64Array,
         };
       default:
-        return { id, name, nodeType, value: doubles[index]! };
+        return { name, nodeType, value: doubles[index]! };
     }
   }
 

@@ -17,7 +17,6 @@ describe("format utilities", () => {
   it("summarizes containers and arrays", () => {
     expect(
       getNodeDisplayValue({
-        id: "0",
         name: "root",
         nodeType: "Compound",
         children: [],
@@ -25,7 +24,6 @@ describe("format utilities", () => {
     ).toBe("0 children");
     expect(
       getNodeDisplayValue({
-        id: "1",
         name: "bytes",
         nodeType: "ByteArray",
         value: new Uint8Array([1, 2]),
@@ -48,11 +46,9 @@ describe("format utilities", () => {
   it("previews the keys of a compound", () => {
     expect(
       getNodePreview({
-        id: "0",
         name: "item",
         nodeType: "Compound",
-        children: ["Slot", "id", "Count", "tag", "extra"].map((name, id) => ({
-          id: String(id + 1),
+        children: ["Slot", "id", "Count", "tag", "extra"].map((name) => ({
           name,
           nodeType: "Byte",
           value: 0,

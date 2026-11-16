@@ -3,23 +3,28 @@ import { ChevronRight } from "lucide-react";
 import { memo, type CSSProperties, type MouseEvent } from "react";
 import { getNodeDisplayValue, getNodePreview } from "../nbt/format";
 import { nodeTypeShortLabel } from "../nbt/nodeTypeStyle";
-import type { VisibleNbtRow } from "./tree";
+import type { NbtRow } from "./tree";
 
-type NodeTreeItemProps = {
+type NodeTreeItemProps = NbtRow & {
   id: string;
-  row: VisibleNbtRow;
+  expanded: boolean | undefined;
   start: number;
   size: number;
   isSelected: boolean;
   isSearchMatch: boolean;
   activeGuide: number;
-  onSelectNode: (nodeId: string) => void;
-  onToggleNode: (nodeId: string) => void;
+  onSelectNode: (nodeIndex: number) => void;
+  onToggleNode: (nodeIndex: number) => void;
 };
 
 function NodeTreeItem({
   id,
-  row,
+  nodeIndex,
+  node,
+  depth,
+  positionInSet,
+  setSize,
+  expanded,
   start,
   size,
   isSelected,
@@ -28,14 +33,13 @@ function NodeTreeItem({
   onSelectNode,
   onToggleNode,
 }: NodeTreeItemProps) {
-  const { node, depth, expanded } = row;
   const { name, nodeType } = node;
   const value = getNodeDisplayValue(node);
   const preview = expanded ? value : getNodePreview(node);
 
   function handleToggle(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
-    onToggleNode(node.id);
+    onToggleNode(nodeIndex);
   }
 
   return (
@@ -43,12 +47,12 @@ function NodeTreeItem({
       id={id}
       role="treeitem"
       aria-level={depth + 1}
-      aria-posinset={row.positionInSet}
-      aria-setsize={row.setSize}
+      aria-posinset={positionInSet}
+      aria-setsize={setSize}
       aria-selected={isSelected}
       aria-expanded={expanded}
       aria-label={`${name}, ${nodeType}, ${value}`}
-      onClick={() => onSelectNode(node.id)}
+      onClick={() => onSelectNode(nodeIndex)}
       className={clsx(
         "absolute top-0 left-0 flex w-full cursor-pointer items-center border-l-2 pr-3",
         isSelected

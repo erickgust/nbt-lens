@@ -13,7 +13,7 @@ function TreeHarness() {
     <NodeList
       tree={tree}
       labelledBy="heading"
-      matchedIds={new Set()}
+      isSearchMatch={() => false}
       scrollRequest={null}
       isBusy={false}
     />

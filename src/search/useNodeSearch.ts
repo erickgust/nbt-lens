@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
-import type { IndexedNbtRow, ScrollRequest } from "../tree/tree";
+import type { NbtTreeModel, ScrollRequest } from "../tree/tree";
 import { createSearchIndex, normalizeQuery, searchNodes } from "./searchNodes";
 
 type NavigationState = {
@@ -15,8 +15,8 @@ const initialNavigation: NavigationState = {
 export type NodeSearch = ReturnType<typeof useNodeSearch>;
 
 export function useNodeSearch(
-  rows: readonly IndexedNbtRow[],
-  revealNode: (nodeId: string) => void,
+  model: NbtTreeModel,
+  revealNode: (nodeIndex: number) => void,
 ) {
   const [query, setQueryState] = useState("");
   const [navigation, setNavigation] = useState(initialNavigation);
@@ -24,8 +24,8 @@ export function useNodeSearch(
   const searchedQuery = normalizeQuery(deferredQuery);
   const isPending = normalizeQuery(query) !== searchedQuery;
 
-  const index = useMemo(() => createSearchIndex(rows), [rows]);
-  const { results, matchedIds } = useMemo(
+  const index = useMemo(() => createSearchIndex(model), [model]);
+  const { results, isMatch } = useMemo(
     () => searchNodes(index, searchedQuery),
     [index, searchedQuery],
   );
@@ -47,12 +47,12 @@ export function useNodeSearch(
             : results.length - 1
           : (activeMatchIndex + offset + results.length) % results.length;
       const match = results[matchIndex];
-      if (!match) return;
+      if (match === undefined) return;
 
-      revealNode(match.node.id);
+      revealNode(match);
       setNavigation({
         activeMatchIndex: matchIndex,
-        scrollRequest: { nodeId: match.node.id },
+        scrollRequest: { nodeIndex: match },
       });
     },
     [isPending, navigation, results, revealNode],
@@ -71,7 +71,7 @@ export function useNodeSearch(
     isSearching: searchedQuery !== "",
     isPending,
     results,
-    matchedIds,
+    isMatch,
     activeMatchIndex: navigation.activeMatchIndex,
     scrollRequest: navigation.scrollRequest,
     setQuery,

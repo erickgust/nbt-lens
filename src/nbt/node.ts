@@ -1,7 +1,6 @@
 type NbtContainerType = "List" | "Compound";
 
 type NbtNodeBase = {
-  id: string;
   name: string;
 };
 

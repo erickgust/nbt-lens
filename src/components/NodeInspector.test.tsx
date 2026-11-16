@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { NbtNode } from "../nbt/node";
-import { createNbtTreeModel } from "../tree/tree";
+import { createNbtTreeModel, getRowDetails } from "../tree/tree";
 import NodeInspector from "./NodeInspector";
 
 describe("NodeInspector", () => {
@@ -13,10 +13,8 @@ describe("NodeInspector", () => {
       value: new BigInt64Array([-9_007_199_254_740_993n, 9n]),
     },
   ] as const)("previews $nodeType values without losing precision", (tag) => {
-    const node: NbtNode = { id: "0", name: "array", ...tag };
-    const model = createNbtTreeModel(node);
-    const row = model.rowById.get(node.id);
-    if (!row) throw new Error("Expected indexed array");
+    const node: NbtNode = { name: "array", ...tag };
+    const row = getRowDetails(createNbtTreeModel(node), 0);
 
     render(<NodeInspector selectedNode={row} onSelectNode={vi.fn()} />);
     const preview = screen.getByRole("region", { name: "Array preview" });
@@ -28,15 +26,10 @@ describe("NodeInspector", () => {
 
   it("limits the array preview and handles empty arrays", () => {
     function arrayRow(value: Int8Array) {
-      const model = createNbtTreeModel({
-        id: "0",
-        name: "array",
-        nodeType: "ByteArray",
-        value,
-      });
-      const row = model.rowById.get("0");
-      if (!row) throw new Error("Expected indexed array");
-      return row;
+      return getRowDetails(
+        createNbtTreeModel({ name: "array", nodeType: "ByteArray", value }),
+        0,
+      );
     }
 
     const { rerender } = render(

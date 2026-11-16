@@ -10,7 +10,7 @@ import FileHeader from "./FileHeader";
 vi.mock("@tanstack/react-virtual", () => import("../test/mockVirtualizer"));
 
 function createDocument(id: string): LoadedDocument {
-  const tree = createTestModel(`${id}-`);
+  const tree = createTestModel();
   return {
     id,
     file: new File(["data"], `${id}.nbt`),

@@ -17,8 +17,7 @@ export default function NodeBrowser({
   isLoading,
 }: NodeBrowserProps) {
   const headingId = useId();
-  const { rows } = tree.model;
-  const search = useNodeSearch(rows, tree.revealNode);
+  const search = useNodeSearch(tree.model, tree.revealNode);
 
   return (
     <main
@@ -39,14 +38,14 @@ export default function NodeBrowser({
       <div className="flex min-h-0 flex-1 flex-col">
         <NodeListToolbar
           search={search}
-          totalNodeCount={rows.length}
+          totalNodeCount={tree.model.nodes.length}
           parseDurationMs={parseDurationMs}
         />
 
         <NodeList
           tree={tree}
           labelledBy={headingId}
-          matchedIds={search.matchedIds}
+          isSearchMatch={search.isMatch}
           scrollRequest={search.scrollRequest}
           isBusy={isLoading}
         />

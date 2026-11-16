@@ -89,7 +89,7 @@ export default function DocumentWorkspace({
       </div>
       <StatusBar
         selectedNode={tree.selectedNode}
-        nodeCount={tree.model.rows.length}
+        nodeCount={tree.model.nodes.length}
         parseDurationMs={document.parseDurationMs}
       />
     </div>
