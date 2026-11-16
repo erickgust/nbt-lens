@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatCount,
   formatSize,
+  formatUuid,
   getNodeDisplayValue,
   getNodePreview,
 } from "./format";
@@ -36,6 +37,12 @@ describe("format utilities", () => {
     expect(formatCount(1, "child", "children")).toBe("1 child");
     expect(formatCount(0, "child", "children")).toBe("0 children");
     expect(formatCount(1200, "node", "nodes")).toBe("1,200 nodes");
+  });
+
+  it("decodes a four-int array as a UUID", () => {
+    expect(formatUuid(new Int32Array([-1, 0x12345678, 1, 255]))).toBe(
+      "ffffffff-1234-5678-0000-0001000000ff",
+    );
   });
 
   it("previews the keys of a compound", () => {

@@ -1,21 +1,5 @@
 import type { NbtNode } from "./node";
 
-export const nodeTypeColorClass: Record<NbtNode["nodeType"], string> = {
-  Byte: "bg-type-byte",
-  Short: "bg-type-short",
-  Int: "bg-type-int",
-  Long: "bg-type-long",
-  Float: "bg-type-float",
-  Double: "bg-type-double",
-  String: "bg-type-string",
-  List: "bg-type-list",
-  Compound: "bg-type-compound",
-  ByteArray: "bg-type-byte-array",
-  IntArray: "bg-type-int-array",
-  LongArray: "bg-type-long-array",
-};
-
-// SNBT-style abbreviations, so the type never relies on color alone.
 export const nodeTypeShortLabel: Record<NbtNode["nodeType"], string> = {
   Byte: "B",
   Short: "S",
@@ -29,4 +13,19 @@ export const nodeTypeShortLabel: Record<NbtNode["nodeType"], string> = {
   ByteArray: "B[]",
   IntArray: "I[]",
   LongArray: "L[]",
+};
+
+export const nodeTypeTagId: Record<NbtNode["nodeType"], number> = {
+  Byte: 1,
+  Short: 2,
+  Int: 3,
+  Long: 4,
+  Float: 5,
+  Double: 6,
+  ByteArray: 7,
+  String: 8,
+  List: 9,
+  Compound: 10,
+  IntArray: 11,
+  LongArray: 12,
 };

@@ -25,6 +25,19 @@ export function getNodePreview(node: NbtNode): string {
   return `${numberFormatter.format(node.children.length)} · ${names}${more}`;
 }
 
+export function formatUuid(ints: ArrayLike<number>): string {
+  const hex = Array.from(ints, (int) =>
+    (int >>> 0).toString(16).padStart(8, "0"),
+  ).join("");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+}
+
 const dateFormatter = new Intl.DateTimeFormat("en-CA", {
   year: "numeric",
   month: "2-digit",
