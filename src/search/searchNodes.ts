@@ -1,3 +1,4 @@
+import { formatUuid } from "../nbt/format";
 import { isContainer, type NbtNode } from "../nbt/node";
 import type { NbtTreeModel } from "../tree/tree";
 
@@ -39,6 +40,9 @@ export function createSearchIndex(model: NbtTreeModel): SearchIndex {
 }
 
 function getSearchableValue(node: NbtNode): string | null {
+  if (node.nodeType === "IntArray" && node.value.length === 4) {
+    return formatUuid(node.value);
+  }
   if (isContainer(node) || ArrayBuffer.isView(node.value)) return null;
   return String(node.value).toLowerCase();
 }
@@ -175,19 +179,57 @@ type KeyValuePart = { key: string; value: string };
 const noMatches: SearchNodeResult = { results: [], isMatch: () => false };
 
 function parseKeyValueParts(normalizedQuery: string): KeyValuePart[] | null {
-  const tokens = normalizedQuery.split(/\s+/);
-  if (!tokens.every((token) => token.includes("="))) return null;
+  const parts: KeyValuePart[] = [];
+  let key: string | null = null;
+  let text = "";
+  let inQuotes = false;
 
-  const parts = tokens
-    .map((token) => {
-      const separator = token.indexOf("=");
-      return {
-        key: token.slice(0, separator),
-        value: token.slice(separator + 1),
-      };
-    })
-    .filter(({ key, value }) => key || value);
+  function endToken(): boolean {
+    if (key === null) return false;
+    if (key || text) parts.push({ key, value: text });
+    key = null;
+    text = "";
+    return true;
+  }
+
+  for (const char of normalizedQuery) {
+    if (char === '"') {
+      inQuotes = !inQuotes;
+    } else if (inQuotes) {
+      text += char;
+    } else if (/\s/.test(char)) {
+      if ((key !== null || text) && !endToken()) return null;
+    } else if (char === "=" && key === null) {
+      key = text;
+      text = "";
+    } else {
+      text += char;
+    }
+  }
+
+  if (!endToken()) return null;
   return parts.length > 0 ? parts : null;
+}
+
+const undashedUuidPattern = /^[0-9a-f]{32}$/;
+
+function forEachValueMatch(
+  index: SearchIndex,
+  query: string,
+  onMatch: (nodeIndex: number) => void,
+): void {
+  const values = getValues(index);
+  forEachMatch(values, query, onMatch);
+  if (undashedUuidPattern.test(query)) {
+    const dashed = [
+      query.slice(0, 8),
+      query.slice(8, 12),
+      query.slice(12, 16),
+      query.slice(16, 20),
+      query.slice(20),
+    ].join("-");
+    forEachMatch(values, dashed, onMatch);
+  }
 }
 
 function rankNameMatches(
@@ -214,7 +256,7 @@ function rankTextMatches(index: SearchIndex, query: string): Uint8Array {
   if (query.includes(".")) {
     forEachMatch(getPaths(index), query, markPathOrValue);
   }
-  forEachMatch(getValues(index), query, markPathOrValue);
+  forEachValueMatch(index, query, markPathOrValue);
   return ranks;
 }
 
@@ -229,7 +271,7 @@ function rankKeyValueMatches(
   if (!value) return ranks;
 
   const valueMatches = new Uint8Array(count);
-  forEachMatch(getValues(index), value, (nodeIndex) => {
+  forEachValueMatch(index, value, (nodeIndex) => {
     valueMatches[nodeIndex] = 1;
   });
   for (let nodeIndex = 0; nodeIndex < count; nodeIndex++) {
