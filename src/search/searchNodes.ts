@@ -3,11 +3,20 @@ import type { NbtTreeModel } from "../tree/tree";
 
 type JoinedText = { text: string; starts: Uint32Array };
 
+type PathProgress = {
+  paths: string[];
+  parts: string[];
+  starts: Uint32Array;
+  nextNode: number;
+  length: number;
+};
+
 export type SearchIndex = {
   model: NbtTreeModel;
   names?: JoinedText;
   values?: JoinedText;
   paths?: JoinedText;
+  pathProgress?: PathProgress;
 };
 
 type SearchNodeResult = {
@@ -19,6 +28,7 @@ const NO_MATCH = 0;
 const EXACT_NAME = 1;
 const PARTIAL_NAME = 2;
 const PATH_OR_VALUE = 3;
+const PATH_CHUNK_SIZE = 512;
 
 export function normalizeQuery(query: string): string {
   return query.trim().toLowerCase();
@@ -66,16 +76,72 @@ function getValues(index: SearchIndex): JoinedText {
   ));
 }
 
-function getPaths(index: SearchIndex): JoinedText {
+function buildPaths(
+  index: SearchIndex,
+  shouldPause: () => boolean,
+): JoinedText | undefined {
+  if (index.paths) return index.paths;
+
   const { nodes, parents } = index.model;
-  const paths: string[] = [];
-  return (index.paths ??= joinText(nodes.length, (nodeIndex) => {
-    const { name } = nodes[nodeIndex]!;
-    const parent = parents[nodeIndex]!;
-    const path = parent === -1 ? name : `${paths[parent]}.${name}`;
-    paths[nodeIndex] = path;
-    return path.toLowerCase();
-  }));
+  const progress = (index.pathProgress ??= {
+    paths: [],
+    parts: [],
+    starts: new Uint32Array(nodes.length + 1),
+    nextNode: 0,
+    length: 0,
+  });
+  const { paths, parts, starts } = progress;
+  let { nextNode: nodeIndex, length } = progress;
+
+  while (nodeIndex < nodes.length) {
+    const chunkEnd = Math.min(nodeIndex + PATH_CHUNK_SIZE, nodes.length);
+    for (; nodeIndex < chunkEnd; nodeIndex++) {
+      const { name } = nodes[nodeIndex]!;
+      const parent = parents[nodeIndex]!;
+      const path = parent === -1 ? name : `${paths[parent]}.${name}`;
+      const lowercasePath = path.toLowerCase();
+      paths[nodeIndex] = path;
+      starts[nodeIndex] = length;
+      parts.push(lowercasePath);
+      length += lowercasePath.length;
+    }
+    if (nodeIndex < nodes.length && shouldPause()) {
+      progress.nextNode = nodeIndex;
+      progress.length = length;
+      return undefined;
+    }
+  }
+
+  starts[nodes.length] = length;
+  index.paths = { text: parts.join(""), starts };
+  delete index.pathProgress;
+  return index.paths;
+}
+
+function getPaths(index: SearchIndex): JoinedText {
+  return buildPaths(index, () => false)!;
+}
+
+function whenIdle(callback: (deadline: IdleDeadline) => void): () => void {
+  if (typeof requestIdleCallback === "function") {
+    const handle = requestIdleCallback(callback);
+    return () => cancelIdleCallback(handle);
+  }
+  const handle = setTimeout(() => {
+    callback({ didTimeout: false, timeRemaining: () => 0 });
+  }, 0);
+  return () => clearTimeout(handle);
+}
+
+export function buildPathsWhenIdle(index: SearchIndex): () => void {
+  let cancel = whenIdle(step);
+
+  function step(deadline: IdleDeadline) {
+    const paths = buildPaths(index, () => deadline.timeRemaining() < 1);
+    if (!paths) cancel = whenIdle(step);
+  }
+
+  return () => cancel();
 }
 
 function findNodeAt(starts: Uint32Array, offset: number): number {

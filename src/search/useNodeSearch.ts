@@ -1,6 +1,17 @@
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import type { NbtTreeModel, ScrollRequest } from "../tree/tree";
-import { createSearchIndex, normalizeQuery, searchNodes } from "./searchNodes";
+import {
+  buildPathsWhenIdle,
+  createSearchIndex,
+  normalizeQuery,
+  searchNodes,
+} from "./searchNodes";
 
 type NavigationState = {
   activeMatchIndex: number | null;
@@ -25,6 +36,7 @@ export function useNodeSearch(
   const isPending = normalizeQuery(query) !== searchedQuery;
 
   const index = useMemo(() => createSearchIndex(model), [model]);
+  useEffect(() => buildPathsWhenIdle(index), [index]);
   const { results, isMatch } = useMemo(
     () => searchNodes(index, searchedQuery),
     [index, searchedQuery],
