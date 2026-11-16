@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTestModel } from "../test/fixtures";
 import { createNbtTreeModel, type NbtTreeModel } from "../tree/tree";
-import { createSearchIndex, searchNodes } from "./searchNodes";
+import {
+  buildPathsWhenIdle,
+  createSearchIndex,
+  searchNodes,
+} from "./searchNodes";
 
 function search(model: NbtTreeModel, query: string) {
   return searchNodes(createSearchIndex(model), query);
@@ -103,5 +107,98 @@ describe("searchNodes", () => {
 
     searchNodes(index, "inventory.[0]");
     expect(index.paths?.text).toContain("root.inventory.[0].count");
+  });
+});
+
+function createWideModel(itemCount: number) {
+  return createNbtTreeModel({
+    name: "root",
+    nodeType: "Compound",
+    children: Array.from({ length: itemCount }, (_, index) => ({
+      name: `Item${index}`,
+      nodeType: "Compound" as const,
+      children: [{ name: "Σum", nodeType: "Int" as const, value: index }],
+    })),
+  });
+}
+
+function stubIdleCallbacks() {
+  const queue = new Map<number, IdleRequestCallback>();
+  let nextHandle = 0;
+  vi.stubGlobal("requestIdleCallback", (callback: IdleRequestCallback) => {
+    queue.set(++nextHandle, callback);
+    return nextHandle;
+  });
+  vi.stubGlobal("cancelIdleCallback", (handle: number) => queue.delete(handle));
+
+  function runIdlePeriod(timeRemainingMs: number) {
+    const [handle, callback] = [...queue][0] ?? [];
+    if (handle === undefined || !callback) return false;
+    queue.delete(handle);
+    let remaining = timeRemainingMs;
+    callback({ didTimeout: false, timeRemaining: () => remaining-- });
+    return true;
+  }
+
+  return { runIdlePeriod, pending: () => queue.size };
+}
+
+describe("buildPathsWhenIdle", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("builds paths across idle periods, matching a build done in one go", () => {
+    const model = createWideModel(1500);
+    const idle = stubIdleCallbacks();
+    const index = createSearchIndex(model);
+
+    buildPathsWhenIdle(index);
+    let periods = 0;
+    while (idle.runIdlePeriod(1)) periods++;
+
+    const builtAtOnce = createSearchIndex(model);
+    searchNodes(builtAtOnce, "item1.");
+    expect(periods).toBeGreaterThan(1);
+    expect(index.paths).toEqual(builtAtOnce.paths);
+    expect(index.pathProgress).toBeUndefined();
+  });
+
+  it("stops when cancelled", () => {
+    const idle = stubIdleCallbacks();
+    const index = createSearchIndex(createWideModel(1500));
+
+    const cancel = buildPathsWhenIdle(index);
+    idle.runIdlePeriod(1);
+    cancel();
+
+    expect(idle.pending()).toBe(0);
+    expect(index.paths).toBeUndefined();
+  });
+
+  it("finishes the remaining work when a dotted search arrives mid-build", () => {
+    const idle = stubIdleCallbacks();
+    const index = createSearchIndex(createWideModel(1500));
+
+    buildPathsWhenIdle(index);
+    idle.runIdlePeriod(1);
+    expect(index.pathProgress?.nextNode).toBeGreaterThan(0);
+
+    expect(searchNodes(index, "item1499.σum").results).toEqual([3000]);
+    expect(index.pathProgress).toBeUndefined();
+    idle.runIdlePeriod(50);
+    expect(idle.pending()).toBe(0);
+  });
+
+  it("falls back to timers where idle callbacks are unavailable", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const index = createSearchIndex(createWideModel(1500));
+
+    buildPathsWhenIdle(index);
+    await vi.runAllTimersAsync();
+
+    expect(index.paths?.text).toContain("root.item1499.σum");
   });
 });
