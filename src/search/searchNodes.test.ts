@@ -73,4 +73,35 @@ describe("searchNodes", () => {
 
     expect(results(model, "aσ.b")).toEqual([2]);
   });
+
+  it("never matches across neighbouring names or values", () => {
+    const model = createNbtTreeModel({
+      name: "root",
+      nodeType: "Compound",
+      children: [
+        { name: "ab", nodeType: "String", value: "x" },
+        { name: "", nodeType: "Compound", children: [] },
+        { name: "cd", nodeType: "String", value: "y" },
+        { name: "abab", nodeType: "Byte", value: 1 },
+      ],
+    });
+
+    expect(results(model, "tab")).toEqual([]);
+    expect(results(model, "bc")).toEqual([]);
+    expect(results(model, "xy")).toEqual([]);
+    expect(results(model, "ab")).toEqual([1, 4]);
+    expect(results(model, "bab")).toEqual([4]);
+  });
+
+  it("builds the searchable text only when a search needs it", () => {
+    const index = createSearchIndex(createTestModel());
+    expect(index).not.toHaveProperty("names");
+
+    searchNodes(index, "count");
+    expect(index.names?.text).toContain("count");
+    expect(index.paths).toBeUndefined();
+
+    searchNodes(index, "inventory.[0]");
+    expect(index.paths?.text).toContain("root.inventory.[0].count");
+  });
 });
