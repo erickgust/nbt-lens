@@ -30,30 +30,29 @@ describe("normalizeNbt", () => {
     );
 
     expect(root).toMatchObject({
-      id: "0",
       name: "level",
       nodeType: "Compound",
     });
     if (!isContainer(root)) throw new Error("Expected compound root");
 
     expect(
-      root.children.map(({ id, name, nodeType }) => ({ id, name, nodeType })),
+      root.children.map(({ name, nodeType }) => ({ name, nodeType })),
     ).toMatchObject([
-      { id: "1", name: "byte", nodeType: "Byte" },
-      { id: "2", name: "short", nodeType: "Short" },
-      { id: "3", name: "int", nodeType: "Int" },
-      { id: "4", name: "float", nodeType: "Float" },
-      { id: "5", name: "double", nodeType: "Double" },
-      { id: "6", name: "long", nodeType: "Long" },
-      { id: "7", name: "boolean", nodeType: "Byte" },
-      { id: "8", name: "string", nodeType: "String" },
-      { id: "9", name: "signedBytes", nodeType: "ByteArray" },
-      { id: "10", name: "unsignedBytes", nodeType: "ByteArray" },
-      { id: "11", name: "signedInts", nodeType: "IntArray" },
-      { id: "12", name: "unsignedInts", nodeType: "IntArray" },
-      { id: "13", name: "signedLongs", nodeType: "LongArray" },
-      { id: "14", name: "unsignedLongs", nodeType: "LongArray" },
-      { id: "15", name: "list", nodeType: "List" },
+      { name: "byte", nodeType: "Byte" },
+      { name: "short", nodeType: "Short" },
+      { name: "int", nodeType: "Int" },
+      { name: "float", nodeType: "Float" },
+      { name: "double", nodeType: "Double" },
+      { name: "long", nodeType: "Long" },
+      { name: "boolean", nodeType: "Byte" },
+      { name: "string", nodeType: "String" },
+      { name: "signedBytes", nodeType: "ByteArray" },
+      { name: "unsignedBytes", nodeType: "ByteArray" },
+      { name: "signedInts", nodeType: "IntArray" },
+      { name: "unsignedInts", nodeType: "IntArray" },
+      { name: "signedLongs", nodeType: "LongArray" },
+      { name: "unsignedLongs", nodeType: "LongArray" },
+      { name: "list", nodeType: "List" },
     ]);
   });
 
@@ -108,53 +107,46 @@ describe("flat NBT round trip", () => {
 
     expect(flat.types.byteLength).toBe(0);
     expect(inflateNbt(received)).toEqual({
-      id: "0",
       name: "root",
       nodeType: "Compound",
       children: [
-        { id: "1", name: "İ.Σ", nodeType: "String", value: "Σ\uD800" },
+        { name: "İ.Σ", nodeType: "String", value: "Σ\uD800" },
         {
-          id: "2",
           name: "",
           nodeType: "List",
           children: [
-            { id: "3", name: "[0]", nodeType: "Long", value: 1n },
+            { name: "[0]", nodeType: "Long", value: 1n },
             {
-              id: "4",
               name: "[1]",
               nodeType: "Compound",
               children: [
                 {
-                  id: "5",
                   name: "dot.name",
                   nodeType: "String",
                   value: "value",
                 },
               ],
             },
-            { id: "6", name: "[2]", nodeType: "List", children: [] },
+            { name: "[2]", nodeType: "List", children: [] },
           ],
         },
         {
-          id: "7",
           name: "bytes",
           nodeType: "ByteArray",
           value: new Int8Array([-1, -1, -1]),
         },
         {
-          id: "8",
           name: "ints",
           nodeType: "IntArray",
           value: new Uint32Array([4e9, 4e9, 4e9]),
         },
         {
-          id: "9",
           name: "longs",
           nodeType: "LongArray",
           value: new BigInt64Array([-5n, -5n]),
         },
-        { id: "10", name: "empty", nodeType: "Compound", children: [] },
-        { id: "11", name: "double", nodeType: "Double", value: -0.5 },
+        { name: "empty", nodeType: "Compound", children: [] },
+        { name: "double", nodeType: "Double", value: -0.5 },
       ],
     });
     expect(sharedBuffer.byteLength).toBe(32);

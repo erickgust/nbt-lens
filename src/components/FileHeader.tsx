@@ -1,5 +1,6 @@
 import type { DocumentState } from "../document/useNbtDocument";
 import { formatDate, formatSize } from "../nbt/format";
+import { ROOT_INDEX } from "../tree/tree";
 import OpenFileButton from "./OpenFileButton";
 
 type FileHeaderProps = {
@@ -23,7 +24,7 @@ export default function FileHeader({
         {current ? (
           <p className="flex flex-wrap items-baseline justify-end gap-x-4">
             <span className="text-label uppercase">
-              Root {current.tree.root.nodeType}
+              Root {current.tree.nodes[ROOT_INDEX]!.nodeType}
             </span>
             <span className="text-label uppercase">
               Rev {formatDate(current.file.lastModified)}

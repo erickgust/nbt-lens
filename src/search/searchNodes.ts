@@ -1,8 +1,7 @@
 import { isContainer, type NbtNode } from "../nbt/node";
-import { formatNodePath, type IndexedNbtRow } from "../tree/tree";
+import type { NbtTreeModel } from "../tree/tree";
 
 type SearchEntry = {
-  row: IndexedNbtRow;
   name: string;
   path: string;
   value: string | null;
@@ -11,8 +10,8 @@ type SearchEntry = {
 type SearchIndex = readonly SearchEntry[];
 
 type SearchNodeResult = {
-  results: IndexedNbtRow[];
-  matchedIds: ReadonlySet<string>;
+  results: readonly number[];
+  isMatch: (nodeIndex: number) => boolean;
 };
 
 export function normalizeQuery(query: string): string {
@@ -24,13 +23,18 @@ function getSearchableValue(node: NbtNode): string | null {
   return String(node.value).toLowerCase();
 }
 
-export function createSearchIndex(rows: readonly IndexedNbtRow[]): SearchIndex {
-  return rows.map((row) => ({
-    row,
-    name: row.node.name.toLowerCase(),
-    path: formatNodePath(row.pathSegments).toLowerCase(),
-    value: getSearchableValue(row.node),
-  }));
+export function createSearchIndex(model: NbtTreeModel): SearchIndex {
+  const paths: string[] = [];
+  return model.nodes.map((node, nodeIndex) => {
+    const parent = model.parents[nodeIndex]!;
+    paths[nodeIndex] =
+      parent === -1 ? node.name : `${paths[parent]}.${node.name}`;
+    return {
+      name: node.name.toLowerCase(),
+      path: paths[nodeIndex]!.toLowerCase(),
+      value: getSearchableValue(node),
+    };
+  });
 }
 
 function getSearchRank(entry: SearchEntry, query: string): 0 | 1 | 2 | null {
@@ -40,27 +44,27 @@ function getSearchRank(entry: SearchEntry, query: string): 0 | 1 | 2 | null {
   return entry.value?.includes(query) ? 2 : null;
 }
 
+const noMatches: SearchNodeResult = { results: [], isMatch: () => false };
+
 export function searchNodes(
   index: SearchIndex,
   query: string,
 ): SearchNodeResult {
   const normalizedQuery = normalizeQuery(query);
-  const matchedIds = new Set<string>();
+  if (!normalizedQuery) return noMatches;
 
-  if (!normalizedQuery) return { results: [], matchedIds };
-
-  const buckets: [IndexedNbtRow[], IndexedNbtRow[], IndexedNbtRow[]] = [
-    [],
-    [],
-    [],
-  ];
-  for (const entry of index) {
+  const matched = new Set<number>();
+  const buckets: [number[], number[], number[]] = [[], [], []];
+  index.forEach((entry, nodeIndex) => {
     const rank = getSearchRank(entry, normalizedQuery);
     if (rank !== null) {
-      buckets[rank].push(entry.row);
-      matchedIds.add(entry.row.node.id);
+      buckets[rank].push(nodeIndex);
+      matched.add(nodeIndex);
     }
-  }
+  });
 
-  return { results: buckets[0].concat(buckets[1], buckets[2]), matchedIds };
+  return {
+    results: buckets[0].concat(buckets[1], buckets[2]),
+    isMatch: (nodeIndex) => matched.has(nodeIndex),
+  };
 }

@@ -14,7 +14,15 @@ import {
 import { copyText } from "../clipboard";
 import { isShortcut } from "../shortcuts";
 import NodeTreeItem from "./NodeTreeItem";
-import { formatNodePath, type ScrollRequest } from "./tree";
+import {
+  findVisiblePosition,
+  formatNodePath,
+  getRow,
+  getRowDetails,
+  isExpandable,
+  isWithinSubtree,
+  type ScrollRequest,
+} from "./tree";
 import type { NodeTree } from "./useNodeTree";
 
 const ROW_HEIGHT_PX = 28;
@@ -22,7 +30,7 @@ const ROW_HEIGHT_PX = 28;
 type NodeListProps = {
   tree: NodeTree;
   labelledBy: string;
-  matchedIds: ReadonlySet<string>;
+  isSearchMatch: (nodeIndex: number) => boolean;
   scrollRequest: ScrollRequest | null;
   isBusy: boolean;
 };
@@ -30,47 +38,57 @@ type NodeListProps = {
 function NodeList({
   tree,
   labelledBy,
-  matchedIds,
+  isSearchMatch,
   scrollRequest,
   isBusy,
 }: NodeListProps) {
   const {
-    visibleNodes: rows,
-    visibleIndexById,
-    selectedNodeId,
+    model,
+    visibleNodes,
+    expandedIndexes,
+    selectedIndex,
     selectNode,
     toggleNode,
   } = tree;
   const itemIdPrefix = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
   const handledRequest = useRef<ScrollRequest | null>(null);
-  const followedSelection = useRef(selectedNodeId);
-  const selectedRow = rows[visibleIndexById.get(selectedNodeId) ?? -1];
-  const guideDepth = selectedRow
-    ? selectedRow.depth - (selectedRow.expanded ? 0 : 1)
-    : -1;
-  const guideId = selectedRow?.expanded
-    ? selectedRow.node.id
-    : selectedRow?.ancestorIds[guideDepth];
+  const followedSelection = useRef(selectedIndex);
+  const selectedPosition = findVisiblePosition(visibleNodes, selectedIndex);
+
+  function isExpanded(nodeIndex: number): boolean | undefined {
+    return isExpandable(model, nodeIndex)
+      ? expandedIndexes.has(nodeIndex)
+      : undefined;
+  }
+
+  const guideIndex =
+    selectedPosition === -1
+      ? -1
+      : isExpanded(selectedIndex)
+        ? selectedIndex
+        : model.parents[selectedIndex]!;
+  const guideDepth = guideIndex === -1 ? -1 : model.depths[guideIndex]!;
   const getItemKey = useCallback(
-    (index: number) => rows[index]!.node.id,
-    [rows],
+    (position: number) => visibleNodes[position]!,
+    [visibleNodes],
   );
   const rangeExtractor = useCallback(
     (range: Range) => {
-      const indexes = defaultRangeExtractor(range);
-      const selectedIndex = visibleIndexById.get(selectedNodeId);
-      if (selectedIndex === undefined || indexes.includes(selectedIndex)) {
-        return indexes;
+      const positions = defaultRangeExtractor(range);
+      if (selectedPosition === -1 || positions.includes(selectedPosition)) {
+        return positions;
       }
-      return [...indexes, selectedIndex].sort((left, right) => left - right);
+      return [...positions, selectedPosition].sort(
+        (left, right) => left - right,
+      );
     },
-    [selectedNodeId, visibleIndexById],
+    [selectedPosition],
   );
   // TanStack Virtual manages its own mutable instance.
   // oxlint-disable-next-line react/incompatible-library
   const virtualizer = useVirtualizer({
-    count: rows.length,
+    count: visibleNodes.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => ROW_HEIGHT_PX,
     getItemKey,
@@ -79,43 +97,41 @@ function NodeList({
   });
 
   useLayoutEffect(() => {
-    if (followedSelection.current === selectedNodeId) return;
+    if (followedSelection.current === selectedIndex) return;
+    if (selectedPosition === -1) return;
 
-    const index = visibleIndexById.get(selectedNodeId);
-    if (index === undefined) return;
-
-    virtualizer.scrollToIndex(index, { align: "auto" });
-    followedSelection.current = selectedNodeId;
-  }, [selectedNodeId, virtualizer, visibleIndexById]);
+    virtualizer.scrollToIndex(selectedPosition, { align: "auto" });
+    followedSelection.current = selectedIndex;
+  }, [selectedIndex, selectedPosition, virtualizer]);
 
   useLayoutEffect(() => {
     if (!scrollRequest || handledRequest.current === scrollRequest) return;
 
-    const index = visibleIndexById.get(scrollRequest.nodeId);
-    if (index === undefined) return;
+    const position = findVisiblePosition(visibleNodes, scrollRequest.nodeIndex);
+    if (position === -1) return;
 
-    virtualizer.scrollToIndex(index, { align: "center" });
+    virtualizer.scrollToIndex(position, { align: "center" });
     handledRequest.current = scrollRequest;
-  }, [scrollRequest, virtualizer, visibleIndexById]);
+  }, [scrollRequest, virtualizer, visibleNodes]);
 
-  function itemId(nodeId: string) {
-    return `${itemIdPrefix}${nodeId}`;
+  function itemId(nodeIndex: number) {
+    return `${itemIdPrefix}${nodeIndex}`;
   }
 
-  function moveSelection(index: number) {
-    const row = rows[index];
-    if (row) selectNode(row.node.id);
+  function moveSelection(position: number) {
+    const nodeIndex = visibleNodes[position];
+    if (nodeIndex !== undefined) selectNode(nodeIndex);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const currentIndex = visibleIndexById.get(selectedNodeId);
-    const currentRow =
-      currentIndex === undefined ? undefined : rows[currentIndex];
-    if (currentIndex === undefined || !currentRow) return;
+    if (selectedPosition === -1) return;
+    const expanded = isExpanded(selectedIndex);
 
     if (isShortcut(event.nativeEvent, "c")) {
       if (window.getSelection()?.isCollapsed !== false) {
-        void copyText(formatNodePath(currentRow.pathSegments));
+        void copyText(
+          formatNodePath(getRowDetails(model, selectedIndex).pathSegments),
+        );
       }
       return;
     }
@@ -123,11 +139,11 @@ function NodeList({
     switch (event.key) {
       case "ArrowDown":
         event.preventDefault();
-        moveSelection(Math.min(currentIndex + 1, rows.length - 1));
+        moveSelection(Math.min(selectedPosition + 1, visibleNodes.length - 1));
         break;
       case "ArrowUp":
         event.preventDefault();
-        moveSelection(Math.max(currentIndex - 1, 0));
+        moveSelection(Math.max(selectedPosition - 1, 0));
         break;
       case "Home":
         event.preventDefault();
@@ -135,51 +151,48 @@ function NodeList({
         break;
       case "End":
         event.preventDefault();
-        moveSelection(rows.length - 1);
+        moveSelection(visibleNodes.length - 1);
         break;
       case "ArrowRight":
         event.preventDefault();
-        if (currentRow.expanded === false) {
-          toggleNode(currentRow.node.id);
-        } else if (
-          currentRow.expanded &&
-          rows[currentIndex + 1]?.depth === currentRow.depth + 1
-        ) {
-          moveSelection(currentIndex + 1);
+        if (expanded === false) {
+          toggleNode(selectedIndex);
+        } else if (expanded) {
+          moveSelection(selectedPosition + 1);
         }
         break;
       case "ArrowLeft": {
         event.preventDefault();
-        if (currentRow.expanded) {
-          toggleNode(currentRow.node.id);
+        if (expanded) {
+          toggleNode(selectedIndex);
           break;
         }
-        const parentId = currentRow.ancestorIds.at(-1);
-        const parentIndex = parentId
-          ? visibleIndexById.get(parentId)
-          : undefined;
-        if (parentIndex !== undefined) moveSelection(parentIndex);
+        const parentPosition = findVisiblePosition(
+          visibleNodes,
+          model.parents[selectedIndex]!,
+        );
+        if (parentPosition !== -1) moveSelection(parentPosition);
         break;
       }
       case "Enter":
       case " ":
         event.preventDefault();
-        selectNode(currentRow.node.id);
+        selectNode(selectedIndex);
         break;
     }
   }
 
   const handleSelectNode = useCallback(
-    (nodeId: string) => {
+    (nodeIndex: number) => {
       scrollRef.current?.focus({ preventScroll: true });
-      selectNode(nodeId);
+      selectNode(nodeIndex);
     },
     [selectNode],
   );
   const handleToggleNode = useCallback(
-    (nodeId: string) => {
+    (nodeIndex: number) => {
       scrollRef.current?.focus({ preventScroll: true });
-      toggleNode(nodeId);
+      toggleNode(nodeIndex);
     },
     [toggleNode],
   );
@@ -190,27 +203,28 @@ function NodeList({
       role="tree"
       tabIndex={0}
       aria-labelledby={labelledBy}
-      aria-activedescendant={itemId(selectedNodeId)}
+      aria-activedescendant={itemId(selectedIndex)}
       aria-busy={isBusy}
       onKeyDown={handleKeyDown}
       className="min-h-0 flex-1 overflow-auto focus-visible:-outline-offset-1"
     >
       <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((item) => {
-          const row = rows[item.index];
+          const nodeIndex = visibleNodes[item.index];
           return (
-            row && (
+            nodeIndex !== undefined && (
               <NodeTreeItem
                 key={item.key}
-                id={itemId(row.node.id)}
-                row={row}
+                id={itemId(nodeIndex)}
+                {...getRow(model, nodeIndex)}
+                expanded={isExpanded(nodeIndex)}
                 start={item.start}
                 size={item.size}
-                isSelected={row.node.id === selectedNodeId}
-                isSearchMatch={matchedIds.has(row.node.id)}
+                isSelected={nodeIndex === selectedIndex}
+                isSearchMatch={isSearchMatch(nodeIndex)}
                 activeGuide={
-                  guideId !== undefined &&
-                  row.ancestorIds[guideDepth] === guideId
+                  guideIndex !== -1 &&
+                  isWithinSubtree(model, guideIndex, nodeIndex)
                     ? guideDepth
                     : -1
                 }

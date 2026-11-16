@@ -10,7 +10,7 @@ import {
 import { isContainer } from "../nbt/node";
 import { nodeTypeTagId } from "../nbt/nodeTypeStyle";
 import { shortcutLabel } from "../shortcuts";
-import { formatNodePath, type IndexedNbtRow } from "../tree/tree";
+import { formatNodePath, type NbtRowDetails } from "../tree/tree";
 import NodeBreadcrumb from "./NodeBreadcrumb";
 
 const labelClassName = "text-label text-fg-3 uppercase";
@@ -33,8 +33,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 type NodeInspectorProps = {
-  selectedNode: IndexedNbtRow;
-  onSelectNode: (nodeId: string) => void;
+  selectedNode: NbtRowDetails;
+  onSelectNode: (nodeIndex: number) => void;
 };
 
 export default function NodeInspector({

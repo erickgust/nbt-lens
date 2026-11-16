@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NbtNode } from "../nbt/node";
 import type { FlatNbt } from "../nbt/normalize";
-import { createTestModel } from "../test/fixtures";
+import { createTestModel, createTestRoot } from "../test/fixtures";
 import type { ParseWorkerResponse } from "./parseInWorker";
 import { useNbtDocument } from "./useNbtDocument";
 
@@ -23,8 +23,8 @@ class MockParserWorker {
     this.onmessage?.(new MessageEvent("message", { data }));
   }
 
-  succeed(model = createTestModel()) {
-    this.respond({ type: "success", nbt: asFlatNbt(model.root) });
+  succeed(root = createTestRoot()) {
+    this.respond({ type: "success", nbt: asFlatNbt(root) });
   }
 
   fail(message = "Invalid NBT") {
@@ -113,7 +113,7 @@ describe("useNbtDocument", () => {
     expect(firstWorker.terminate).toHaveBeenCalled();
     expect(result.current.documentState.status).toBe("loading");
 
-    act(() => secondWorker.succeed(createTestModel("second-")));
+    act(() => secondWorker.succeed());
     await act(async () => Promise.all([firstRequest, secondRequest]));
 
     expect(result.current.documentState.status).toBe("ready");

@@ -1,8 +1,8 @@
 import { formatCount, numberFormatter } from "../nbt/format";
-import { formatNodePath, type IndexedNbtRow } from "../tree/tree";
+import { formatNodePath, type NbtRowDetails } from "../tree/tree";
 
 type StatusBarProps = {
-  selectedNode: IndexedNbtRow | null;
+  selectedNode: NbtRowDetails | null;
   nodeCount: number;
   parseDurationMs: number;
 };
