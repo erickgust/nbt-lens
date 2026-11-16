@@ -1,5 +1,6 @@
 import { Check, Copy } from "lucide-react";
 import { useId, useState } from "react";
+import { copyText } from "../clipboard";
 import { formatNodePath, type IndexedNbtRow } from "../tree/tree";
 
 const segmentClassName =
@@ -25,7 +26,8 @@ export default function NodeBreadcrumb({
     hidden.length > 0 ? [ancestors[0]!, ...ancestors.slice(-2)] : ancestors;
 
   async function copyPath() {
-    await navigator.clipboard.writeText(formatNodePath(row.pathSegments));
+    if (!(await copyText(formatNodePath(row.pathSegments)))) return;
+
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }

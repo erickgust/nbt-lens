@@ -11,6 +11,7 @@ import {
   useRef,
   type KeyboardEvent,
 } from "react";
+import { copyText } from "../clipboard";
 import { isShortcut } from "../shortcuts";
 import NodeTreeItem from "./NodeTreeItem";
 import { formatNodePath, type ScrollRequest } from "./tree";
@@ -113,9 +114,9 @@ function NodeList({
     if (currentIndex === undefined || !currentRow) return;
 
     if (isShortcut(event.nativeEvent, "c")) {
-      void navigator.clipboard?.writeText(
-        formatNodePath(currentRow.pathSegments),
-      );
+      if (window.getSelection()?.isCollapsed !== false) {
+        void copyText(formatNodePath(currentRow.pathSegments));
+      }
       return;
     }
 
@@ -192,7 +193,7 @@ function NodeList({
       aria-activedescendant={itemId(selectedNodeId)}
       aria-busy={isBusy}
       onKeyDown={handleKeyDown}
-      className="min-h-0 flex-1 overflow-auto py-1 focus-visible:-outline-offset-1"
+      className="min-h-0 flex-1 overflow-auto focus-visible:-outline-offset-1"
     >
       <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((item) => {

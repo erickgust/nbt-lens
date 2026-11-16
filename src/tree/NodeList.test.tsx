@@ -88,4 +88,14 @@ describe("NodeList", () => {
     await user.keyboard("{Home}");
     expect(selectedName()).toBe("root");
   });
+
+  it("copies the selected node path with the copy shortcut", async () => {
+    const user = userEvent.setup();
+    render(<TreeHarness />);
+
+    await user.click(item("inventory"));
+    await user.keyboard("{Control>}c{/Control}");
+
+    expect(await navigator.clipboard.readText()).toBe("root.inventory");
+  });
 });
