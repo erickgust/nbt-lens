@@ -7,7 +7,7 @@ import {
   getNodeDisplayValue,
   numberFormatter,
 } from "../nbt/format";
-import { isContainer } from "../nbt/node";
+import { isContainer, type NbtNode } from "../nbt/node";
 import { nodeTypeTagId } from "../nbt/nodeTypeStyle";
 import { shortcutLabel } from "../shortcuts";
 import { formatNodePath, type NbtRowDetails } from "../tree/tree";
@@ -32,6 +32,127 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+function getArrayValue(node: NbtNode) {
+  return !isContainer(node) && ArrayBuffer.isView(node.value)
+    ? node.value
+    : null;
+}
+
+function ValueFields({ node }: { node: NbtNode }) {
+  const scalarValue =
+    isContainer(node) || getArrayValue(node) ? null : getNodeDisplayValue(node);
+  const namespacedId =
+    node.nodeType === "String" ? namespacedIdPattern.exec(node.value) : null;
+  const uuid =
+    node.nodeType === "IntArray" && node.value.length === 4
+      ? formatUuid(node.value)
+      : null;
+  if (scalarValue === null && !uuid) return null;
+
+  return (
+    <dl className="grid grid-cols-2 gap-x-6">
+      {scalarValue !== null && (
+        <div className="col-span-full">
+          <Field label="Value">
+            {scalarValue === "" ? (
+              <span className="text-fg-3">Empty string</span>
+            ) : (
+              scalarValue
+            )}
+          </Field>
+        </div>
+      )}
+      {namespacedId && (
+        <>
+          <Field label="Namespace">{namespacedId[1]}</Field>
+          <Field label="ID path">{namespacedId[2]}</Field>
+        </>
+      )}
+      {uuid && (
+        <div className="col-span-full">
+          <Field label="UUID">{uuid}</Field>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+function ArrayPreview({
+  values,
+}: {
+  values: NonNullable<ReturnType<typeof getArrayValue>>;
+}) {
+  const previewValues = [...values.slice(0, 20)].map(String);
+
+  return (
+    <section aria-labelledby="array-preview-heading">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 id="array-preview-heading" className={labelClassName}>
+          Array preview
+        </h3>
+        {values.length > 0 && (
+          <p className={labelClassName}>
+            Showing {previewValues.length} of{" "}
+            {formatCount(values.length, "value", "values")}
+          </p>
+        )}
+      </div>
+      {values.length === 0 ? (
+        <p className="mt-2 border-t border-line py-2 text-fg-3">Empty array</p>
+      ) : (
+        <dl className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(--spacing(48),1fr))] gap-x-6 text-meta">
+          {previewValues.map((value, offset) => (
+            <div key={offset} className="flex gap-3 border-t border-line py-1">
+              <dt className="w-8 shrink-0 text-right text-fg-3">[{offset}]</dt>
+              <dd className="min-w-0 wrap-anywhere">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function NodeFacts({
+  row,
+  typeLabel,
+}: {
+  row: NbtRowDetails;
+  typeLabel: string;
+}) {
+  const { node } = row;
+  const arrayValue = getArrayValue(node);
+
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 border-b border-line @md:grid-cols-3">
+      <Field label="Type">{typeLabel}</Field>
+      <Field label="Tag ID">{nodeTypeTagId[node.nodeType]}</Field>
+      <Field label="Depth">{row.depth}</Field>
+      <Field label="Position">
+        {numberFormatter.format(row.positionInSet)}
+        <span className="text-fg-3">
+          {" / "}
+          {numberFormatter.format(row.setSize)}
+        </span>
+      </Field>
+      <Field label="Parent">
+        {row.pathSegments.at(-2) ?? <span className="text-fg-3">None</span>}
+      </Field>
+      <Field label="Byte size">{formatSize(getPayloadByteSize(node))}</Field>
+      {isContainer(node) && (
+        <Field label="Children">
+          {numberFormatter.format(node.children.length)}
+        </Field>
+      )}
+      {arrayValue !== null && (
+        <Field label="Length">
+          {numberFormatter.format(arrayValue.length)}
+        </Field>
+      )}
+    </dl>
+  );
+}
+
 type NodeInspectorProps = {
   selectedNode: NbtRowDetails;
   onSelectNode: (nodeIndex: number) => void;
@@ -43,19 +164,7 @@ export default function NodeInspector({
 }: NodeInspectorProps) {
   const node = selectedNode.node;
   const typeLabel = node.nodeType.replace("Array", " Array");
-  const arrayValue =
-    !isContainer(node) && ArrayBuffer.isView(node.value) ? node.value : null;
-  const previewValues = arrayValue
-    ? [...arrayValue.slice(0, 20)].map(String)
-    : [];
-  const scalarValue =
-    isContainer(node) || arrayValue ? null : getNodeDisplayValue(node);
-  const namespacedId =
-    node.nodeType === "String" ? namespacedIdPattern.exec(node.value) : null;
-  const uuid =
-    node.nodeType === "IntArray" && node.value.length === 4
-      ? formatUuid(node.value)
-      : null;
+  const arrayValue = getArrayValue(node);
 
   return (
     <aside
@@ -82,98 +191,9 @@ export default function NodeInspector({
             </p>
           </header>
 
-          {(scalarValue !== null || uuid) && (
-            <dl className="grid grid-cols-2 gap-x-6">
-              {scalarValue !== null && (
-                <div className="col-span-full">
-                  <Field label="Value">
-                    {scalarValue === "" ? (
-                      <span className="text-fg-3">Empty string</span>
-                    ) : (
-                      scalarValue
-                    )}
-                  </Field>
-                </div>
-              )}
-              {namespacedId && (
-                <>
-                  <Field label="Namespace">{namespacedId[1]}</Field>
-                  <Field label="ID path">{namespacedId[2]}</Field>
-                </>
-              )}
-              {uuid && (
-                <div className="col-span-full">
-                  <Field label="UUID">{uuid}</Field>
-                </div>
-              )}
-            </dl>
-          )}
-
-          {arrayValue !== null && (
-            <section aria-labelledby="array-preview-heading">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 id="array-preview-heading" className={labelClassName}>
-                  Array preview
-                </h3>
-                {arrayValue.length > 0 && (
-                  <p className={labelClassName}>
-                    Showing {previewValues.length} of{" "}
-                    {formatCount(arrayValue.length, "value", "values")}
-                  </p>
-                )}
-              </div>
-              {arrayValue.length === 0 ? (
-                <p className="mt-2 border-t border-line py-2 text-fg-3">
-                  Empty array
-                </p>
-              ) : (
-                <dl className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(--spacing(48),1fr))] gap-x-6 text-meta">
-                  {previewValues.map((value, offset) => (
-                    <div
-                      key={offset}
-                      className="flex gap-3 border-t border-line py-1"
-                    >
-                      <dt className="w-8 shrink-0 text-right text-fg-3">
-                        [{offset}]
-                      </dt>
-                      <dd className="min-w-0 wrap-anywhere">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-            </section>
-          )}
-
-          <dl className="grid grid-cols-2 gap-x-6 border-b border-line @md:grid-cols-3">
-            <Field label="Type">{typeLabel}</Field>
-            <Field label="Tag ID">{nodeTypeTagId[node.nodeType]}</Field>
-            <Field label="Depth">{selectedNode.depth}</Field>
-            <Field label="Position">
-              {numberFormatter.format(selectedNode.positionInSet)}
-              <span className="text-fg-3">
-                {" / "}
-                {numberFormatter.format(selectedNode.setSize)}
-              </span>
-            </Field>
-            <Field label="Parent">
-              {selectedNode.pathSegments.at(-2) ?? (
-                <span className="text-fg-3">None</span>
-              )}
-            </Field>
-            <Field label="Byte size">
-              {formatSize(getPayloadByteSize(node))}
-            </Field>
-            {isContainer(node) && (
-              <Field label="Children">
-                {numberFormatter.format(node.children.length)}
-              </Field>
-            )}
-            {arrayValue !== null && (
-              <Field label="Length">
-                {numberFormatter.format(arrayValue.length)}
-              </Field>
-            )}
-          </dl>
+          <ValueFields node={node} />
+          {arrayValue !== null && <ArrayPreview values={arrayValue} />}
+          <NodeFacts row={selectedNode} typeLabel={typeLabel} />
         </div>
       </div>
       <footer className="hidden shrink-0 flex-wrap gap-x-4 border-t border-line px-6 py-1 text-label text-fg-3 uppercase md:flex">
