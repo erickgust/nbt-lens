@@ -10,4 +10,4 @@ pre-commit:
       run: bunx oxlint --deny-warnings {staged_files}
     - name: react-doctor
       glob: "*.{js,jsx,ts,tsx}"
-      run: bunx react-doctor@0.9.22 --staged --scope lines --yes --no-telemetry --no-supply-chain
+      run: bunx react-doctor --staged --scope lines --yes --no-telemetry --no-supply-chain
