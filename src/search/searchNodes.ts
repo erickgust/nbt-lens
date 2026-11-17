@@ -1,4 +1,4 @@
-import { formatUuid } from "../nbt/format";
+import { dashUuid, formatUuid } from "../nbt/format";
 import { isContainer, type NbtNode } from "../nbt/node";
 import type { NbtTreeModel } from "../tree/tree";
 
@@ -16,6 +16,7 @@ export type SearchIndex = {
   model: NbtTreeModel;
   names?: JoinedText;
   values?: JoinedText;
+  uuids?: JoinedText;
   paths?: JoinedText;
   pathProgress?: PathProgress;
 };
@@ -40,9 +41,6 @@ export function createSearchIndex(model: NbtTreeModel): SearchIndex {
 }
 
 function getSearchableValue(node: NbtNode): string | null {
-  if (node.nodeType === "IntArray" && node.value.length === 4) {
-    return formatUuid(node.value);
-  }
   if (isContainer(node) || ArrayBuffer.isView(node.value)) return null;
   return String(node.value).toLowerCase();
 }
@@ -78,6 +76,16 @@ function getValues(index: SearchIndex): JoinedText {
   return (index.values ??= joinText(nodes.length, (nodeIndex) =>
     getSearchableValue(nodes[nodeIndex]!),
   ));
+}
+
+function getUuids(index: SearchIndex): JoinedText {
+  const { nodes } = index.model;
+  return (index.uuids ??= joinText(nodes.length, (nodeIndex) => {
+    const node = nodes[nodeIndex]!;
+    return node.nodeType === "IntArray" && node.value.length === 4
+      ? formatUuid(node.value)
+      : null;
+  }));
 }
 
 function buildPaths(
@@ -212,23 +220,21 @@ function parseKeyValueParts(normalizedQuery: string): KeyValuePart[] | null {
 }
 
 const undashedUuidPattern = /^[0-9a-f]{32}$/;
+const uuidFragmentPattern = /^[0-9a-f-]{8,}$/;
 
 function forEachValueMatch(
   index: SearchIndex,
   query: string,
+  hasKey: boolean,
   onMatch: (nodeIndex: number) => void,
 ): void {
-  const values = getValues(index);
-  forEachMatch(values, query, onMatch);
-  if (undashedUuidPattern.test(query)) {
-    const dashed = [
-      query.slice(0, 8),
-      query.slice(8, 12),
-      query.slice(12, 16),
-      query.slice(16, 20),
-      query.slice(20),
-    ].join("-");
-    forEachMatch(values, dashed, onMatch);
+  const queries = undashedUuidPattern.test(query)
+    ? [query, dashUuid(query)]
+    : [query];
+  const searchesUuids = hasKey || uuidFragmentPattern.test(query);
+  for (const variant of queries) {
+    forEachMatch(getValues(index), variant, onMatch);
+    if (searchesUuids) forEachMatch(getUuids(index), variant, onMatch);
   }
 }
 
@@ -256,7 +262,7 @@ function rankTextMatches(index: SearchIndex, query: string): Uint8Array {
   if (query.includes(".")) {
     forEachMatch(getPaths(index), query, markPathOrValue);
   }
-  forEachValueMatch(index, query, markPathOrValue);
+  forEachValueMatch(index, query, false, markPathOrValue);
   return ranks;
 }
 
@@ -271,7 +277,7 @@ function rankKeyValueMatches(
   if (!value) return ranks;
 
   const valueMatches = new Uint8Array(count);
-  forEachValueMatch(index, value, (nodeIndex) => {
+  forEachValueMatch(index, value, key !== "", (nodeIndex) => {
     valueMatches[nodeIndex] = 1;
   });
   for (let nodeIndex = 0; nodeIndex < count; nodeIndex++) {

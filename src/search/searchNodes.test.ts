@@ -230,6 +230,11 @@ describe("UUID and quoted-key search", () => {
         value: "00000001000000020000000300000004",
       },
       { name: "Pos", nodeType: "IntArray", value: new Int32Array([1, 2, 3]) },
+      {
+        name: "Badge",
+        nodeType: "IntArray",
+        value: new Int32Array([0x00bed000, 0, 0, 0]),
+      },
     ],
   });
 
@@ -242,6 +247,14 @@ describe("UUID and quoted-key search", () => {
     expect(results(model, "00000001-0000-0002-0000-000300000004")).toEqual([2]);
     expect(results(model, "0000-0002")).toEqual([2]);
     expect(results(model, "owner=00000001-")).toEqual([2]);
+  });
+
+  it("keeps short words from matching UUIDs unless a key narrows the search", () => {
+    expect(results(model, "bed")).toEqual([]);
+    expect(results(model, "=bed")).toEqual([]);
+    expect(results(model, "badge=bed")).toEqual([5]);
+    expect(results(model, "00bed000")).toEqual([5]);
+    expect(results(model, "00bed000000000000000000000000000")).toEqual([5]);
   });
 
   it("accepts a full UUID without dashes, also matching undashed strings", () => {

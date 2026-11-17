@@ -25,10 +25,7 @@ export function getNodePreview(node: NbtNode): string {
   return `${numberFormatter.format(node.children.length)} · ${names}${more}`;
 }
 
-export function formatUuid(ints: ArrayLike<number>): string {
-  const hex = Array.from(ints, (int) =>
-    (int >>> 0).toString(16).padStart(8, "0"),
-  ).join("");
+export function dashUuid(hex: string): string {
   return [
     hex.slice(0, 8),
     hex.slice(8, 12),
@@ -36,6 +33,14 @@ export function formatUuid(ints: ArrayLike<number>): string {
     hex.slice(16, 20),
     hex.slice(20),
   ].join("-");
+}
+
+export function formatUuid(ints: ArrayLike<number>): string {
+  return dashUuid(
+    Array.from(ints, (int) => (int >>> 0).toString(16).padStart(8, "0")).join(
+      "",
+    ),
+  );
 }
 
 const dateFormatter = new Intl.DateTimeFormat("en-CA", {
