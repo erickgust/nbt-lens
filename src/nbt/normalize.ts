@@ -107,27 +107,21 @@ function itemCodec(list: Codec, index: number): Codec | undefined {
   return "items" in list ? list.items[index] : undefined;
 }
 
-function* fields(
-  value: Record<string, unknown>,
-  codec: Codec,
-): Generator<[string, unknown, Codec]> {
-  if (codec.tag !== 10) return;
-  for (const [index, key] of codec.keys.entries()) {
-    const field = Object.hasOwn(value, key) ? value[key] : undefined;
-    if (field !== undefined) yield [key, field, codec.codecs[index]!];
-  }
+function fieldOf(value: Record<string, unknown>, key: string): unknown {
+  return Object.hasOwn(value, key) ? value[key] : undefined;
 }
 
 function countNodes(value: unknown, codec: Codec | undefined): number {
   let count = 1;
   if (codec === undefined) return count;
   if (Array.isArray(value)) {
-    value.forEach((entry, index) => {
-      count += countNodes(entry, itemCodec(codec, index));
-    });
-  } else if (isCompound(value)) {
-    for (const [, field, fieldCodec] of fields(value, codec)) {
-      count += countNodes(field, fieldCodec);
+    for (let index = 0; index < value.length; index++) {
+      count += countNodes(value[index], itemCodec(codec, index));
+    }
+  } else if (codec.tag === 10 && isCompound(value)) {
+    for (let index = 0; index < codec.keys.length; index++) {
+      const field = fieldOf(value, codec.keys[index]!);
+      if (field !== undefined) count += countNodes(field, codec.codecs[index]);
     }
   }
   return count;
@@ -206,13 +200,15 @@ export function flattenNbt(nbt: NbtTree): FlatNbt {
       setArray(index, "LongArray", value);
     } else if (Array.isArray(value) && codec !== undefined) {
       types[index] = TYPE_CODE.List;
-      value.forEach((entry, entryIndex) => {
-        visit(null, entry, itemCodec(codec, entryIndex));
-      });
-    } else if (isCompound(value) && codec !== undefined) {
+      for (let entry = 0; entry < value.length; entry++) {
+        visit(null, value[entry], itemCodec(codec, entry));
+      }
+    } else if (isCompound(value) && codec?.tag === 10) {
       types[index] = TYPE_CODE.Compound;
-      for (const [key, field, fieldCodec] of fields(value, codec)) {
-        visit(key, field, fieldCodec);
+      for (let field = 0; field < codec.keys.length; field++) {
+        const key = codec.keys[field]!;
+        const child = fieldOf(value, key);
+        if (child !== undefined) visit(key, child, codec.codecs[field]);
       }
     } else {
       throw new TypeError(`Unsupported NBT value for tag "${name}"`);
