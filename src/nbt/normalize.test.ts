@@ -1,68 +1,91 @@
 import { describe, expect, it } from "vitest";
-import { Float32, Int8, Int16, Int32, NBTData } from "nbtify";
+import {
+  byte,
+  byteArray,
+  compound,
+  double,
+  float,
+  int,
+  intArray,
+  list,
+  long,
+  longArray,
+  short,
+  string,
+  type Codec,
+  type MixedListCodec,
+} from "lectern-nbt";
 import { getFlatNbtTransferables } from "../document/transferables";
 import { flattenNbt, inflateNbt, normalizeNbt } from "./normalize";
 import { isContainer } from "./node";
 
+const tree = (name: string, root: unknown, codec: Codec) => ({
+  name,
+  root: root as never,
+  codec,
+});
+
 describe("normalizeNbt", () => {
-  it("normalizes every supported scalar and array representation", () => {
+  it("takes every node type from the codec", () => {
     const root = normalizeNbt(
-      new NBTData(
+      tree(
+        "level",
         {
-          byte: new Int8(1),
-          short: new Int16(2),
-          int: new Int32(3),
-          float: new Float32(4.5),
-          double: 5.5,
-          long: 6n,
-          boolean: true,
+          byte: byte(1),
+          short: short(2),
+          int: int(3),
+          float: float(4.5),
+          double: double(5.5),
+          long: long(6n),
           string: "value",
-          signedBytes: new Int8Array([-1]),
-          unsignedBytes: new Uint8Array([255]),
-          signedInts: new Int32Array([-2]),
-          unsignedInts: new Uint32Array([4_000_000_000]),
-          signedLongs: new BigInt64Array([-3n]),
-          unsignedLongs: new BigUint64Array([9n]),
-          list: [new Int8(7)],
+          bytes: byteArray(-1),
+          ints: intArray(-2),
+          longs: longArray(-3n),
+          list: byte.of(7),
         },
-        { rootName: "level" },
+        compound({
+          byte,
+          short,
+          int,
+          float,
+          double,
+          long,
+          string,
+          bytes: byteArray,
+          ints: intArray,
+          longs: longArray,
+          list: list(byte),
+        }),
       ),
     );
 
-    expect(root).toMatchObject({
-      name: "level",
-      nodeType: "Compound",
-    });
+    expect(root).toMatchObject({ name: "level", nodeType: "Compound" });
     if (!isContainer(root)) throw new Error("Expected compound root");
 
     expect(
       root.children.map(({ name, nodeType }) => ({ name, nodeType })),
-    ).toMatchObject([
+    ).toEqual([
       { name: "byte", nodeType: "Byte" },
       { name: "short", nodeType: "Short" },
       { name: "int", nodeType: "Int" },
       { name: "float", nodeType: "Float" },
       { name: "double", nodeType: "Double" },
       { name: "long", nodeType: "Long" },
-      { name: "boolean", nodeType: "Byte" },
       { name: "string", nodeType: "String" },
-      { name: "signedBytes", nodeType: "ByteArray" },
-      { name: "unsignedBytes", nodeType: "ByteArray" },
-      { name: "signedInts", nodeType: "IntArray" },
-      { name: "unsignedInts", nodeType: "IntArray" },
-      { name: "signedLongs", nodeType: "LongArray" },
-      { name: "unsignedLongs", nodeType: "LongArray" },
+      { name: "bytes", nodeType: "ByteArray" },
+      { name: "ints", nodeType: "IntArray" },
+      { name: "longs", nodeType: "LongArray" },
       { name: "list", nodeType: "List" },
     ]);
   });
 
   it("shows floats without float32-to-double noise", () => {
     const root = normalizeNbt(
-      new NBTData({
-        a: new Float32(Math.fround(0.1)),
-        b: new Float32(Math.fround(-123.456)),
-        c: new Float32(NaN),
-      }),
+      tree(
+        "",
+        { a: float(0.1), b: float(-123.456), c: float(NaN) },
+        compound({ a: float, b: float, c: float }),
+      ),
     );
     if (!isContainer(root)) throw new Error("Expected compound root");
 
@@ -71,15 +94,26 @@ describe("normalizeNbt", () => {
     ).toEqual([0.1, -123.456, NaN]);
   });
 
+  it("lists compound keys in codec order and skips absent optional keys", () => {
+    const codec: Codec = {
+      tag: 10,
+      keys: ["1", "0", "slot"],
+      codecs: [string, string, byte],
+      optionals: [false, false, true],
+      strict: false,
+    };
+    const root = normalizeNbt(tree("", { 0: "zero", 1: "one" }, codec));
+    if (!isContainer(root)) throw new Error("Expected compound root");
+
+    expect(root.children.map(({ name }) => name)).toEqual(["1", "0"]);
+  });
+
   it("uses the root fallback and rejects unsupported values", () => {
-    const root = normalizeNbt(new NBTData([], { rootName: null }));
+    const root = normalizeNbt(tree("", [], list(byte)));
     expect(root.name).toBe("(root)");
 
     expect(() =>
-      normalizeNbt({
-        rootName: "bad",
-        data: { missing: undefined },
-      } as unknown as NBTData),
+      normalizeNbt(tree("bad", { missing: null }, compound({ missing: byte }))),
     ).toThrow('Unsupported NBT value for tag "missing"');
   });
 });
@@ -87,17 +121,30 @@ describe("normalizeNbt", () => {
 describe("flat NBT round trip", () => {
   it("keeps names, values, ids and list order through a structured clone", () => {
     const sharedBuffer = new ArrayBuffer(32);
-    const nbt = new NBTData(
+    const mixed: MixedListCodec = {
+      tag: 9,
+      items: [long, compound({ "dot.name": string }), list(byte)],
+    };
+    const nbt = tree(
+      "root",
       {
         "İ.Σ": "Σ\uD800",
         "": [1n, { "dot.name": "value" }, []],
         bytes: new Int8Array(sharedBuffer, 0, 3).fill(-1),
-        ints: new Uint32Array(sharedBuffer, 4, 3).fill(4_000_000_000),
+        ints: new Int32Array(sharedBuffer, 4, 3).fill(-400_000_000),
         longs: new BigInt64Array(sharedBuffer, 16, 2).fill(-5n),
         empty: {},
         double: -0.5,
       },
-      { rootName: "root" },
+      compound({
+        "İ.Σ": string,
+        "": mixed,
+        bytes: byteArray,
+        ints: intArray,
+        longs: longArray,
+        empty: compound({}),
+        double,
+      }),
     );
 
     const flat = flattenNbt(nbt);
@@ -138,7 +185,7 @@ describe("flat NBT round trip", () => {
         {
           name: "ints",
           nodeType: "IntArray",
-          value: new Uint32Array([4e9, 4e9, 4e9]),
+          value: new Int32Array([-4e8, -4e8, -4e8]),
         },
         {
           name: "longs",

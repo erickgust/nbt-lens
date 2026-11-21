@@ -1,4 +1,4 @@
-import { Float32, Int8, Int16, Int32, read, type NBTData } from "nbtify";
+import { read, type Codec, type NbtDocument, type NbtError } from "lectern-nbt";
 import type { NbtNode } from "./node";
 
 const NODE_TYPES = [
@@ -19,6 +19,21 @@ const NODE_TYPES = [
 const TYPE_CODE = Object.fromEntries(
   NODE_TYPES.map((nodeType, code) => [nodeType, code]),
 ) as Record<NbtNode["nodeType"], number>;
+
+const NODE_TYPE_OF_TAG: Partial<Record<Codec["tag"], NbtNode["nodeType"]>> = {
+  1: "Byte",
+  2: "Short",
+  3: "Int",
+  4: "Long",
+  5: "Float",
+  6: "Double",
+  7: "ByteArray",
+  8: "String",
+  9: "List",
+  10: "Compound",
+  11: "IntArray",
+  12: "LongArray",
+};
 
 const ARRAY_TYPES = [
   Int8Array,
@@ -53,11 +68,20 @@ export type FlatNbt = {
   arrayBytes: ArrayBuffer;
 };
 
-export async function parseNbtFile(buffer: ArrayBuffer): Promise<FlatNbt> {
-  return flattenNbt(await read(buffer));
+type NbtTree = Pick<NbtDocument, "name" | "root" | "codec">;
+
+function describeError(error: NbtError): string {
+  const at = error.path.length > 0 ? ` at ${error.path.join(" › ")}` : "";
+  return `Could not read NBT: ${error.kind}${at}`;
 }
 
-export function normalizeNbt(nbt: NBTData): NbtNode {
+export async function parseNbtFile(buffer: ArrayBuffer): Promise<FlatNbt> {
+  const file = await read(new Uint8Array(buffer));
+  if (!file.ok) throw new Error(describeError(file.error));
+  return flattenNbt(file.value);
+}
+
+export function normalizeNbt(nbt: NbtTree): NbtNode {
   return inflateNbt(flattenNbt(nbt));
 }
 
@@ -74,26 +98,43 @@ function isCompound(value: unknown): value is Record<string, unknown> {
     value !== null &&
     typeof value === "object" &&
     !Array.isArray(value) &&
-    !ArrayBuffer.isView(value) &&
-    !(value instanceof Int8) &&
-    !(value instanceof Int16) &&
-    !(value instanceof Int32) &&
-    !(value instanceof Float32)
+    !ArrayBuffer.isView(value)
   );
 }
 
-function countNodes(value: unknown): number {
+function itemCodec(list: Codec, index: number): Codec | undefined {
+  if ("item" in list) return list.item;
+  return "items" in list ? list.items[index] : undefined;
+}
+
+function* fields(
+  value: Record<string, unknown>,
+  codec: Codec,
+): Generator<[string, unknown, Codec]> {
+  if (codec.tag !== 10) return;
+  for (const [index, key] of codec.keys.entries()) {
+    const field = Object.hasOwn(value, key) ? value[key] : undefined;
+    if (field !== undefined) yield [key, field, codec.codecs[index]!];
+  }
+}
+
+function countNodes(value: unknown, codec: Codec | undefined): number {
   let count = 1;
+  if (codec === undefined) return count;
   if (Array.isArray(value)) {
-    for (const entry of value) count += countNodes(entry);
+    value.forEach((entry, index) => {
+      count += countNodes(entry, itemCodec(codec, index));
+    });
   } else if (isCompound(value)) {
-    for (const key of Object.keys(value)) count += countNodes(value[key]);
+    for (const [, field, fieldCodec] of fields(value, codec)) {
+      count += countNodes(field, fieldCodec);
+    }
   }
   return count;
 }
 
-export function flattenNbt(nbt: NBTData): FlatNbt {
-  const nodeCount = countNodes(nbt.data);
+export function flattenNbt(nbt: NbtTree): FlatNbt {
+  const nodeCount = countNodes(nbt.root, nbt.codec);
   const types = new Uint8Array(nodeCount);
   const subtreeSizes = new Uint32Array(nodeCount);
   const textStarts = new Uint32Array(nodeCount);
@@ -130,21 +171,25 @@ export function flattenNbt(nbt: NBTData): FlatNbt {
     doubles[index] = arrays.push(value) - 1;
   }
 
-  function visit(name: string | null, value: unknown): void {
+  function visit(
+    name: string | null,
+    value: unknown,
+    codec: Codec | undefined,
+  ): void {
     const index = nextIndex++;
     textStarts[index] = textLength;
     if (name !== null) appendText(name);
     nameEnds[index] = name === null ? UNNAMED : textLength;
+    const nodeType =
+      codec === undefined ? undefined : NODE_TYPE_OF_TAG[codec.tag];
 
-    if (value instanceof Int8) setNumber(index, "Byte", value.valueOf());
-    else if (value instanceof Int16) setNumber(index, "Short", value.valueOf());
-    else if (value instanceof Int32) setNumber(index, "Int", value.valueOf());
-    else if (value instanceof Float32) {
-      setNumber(index, "Float", shortestFloat32(value.valueOf()));
-    } else if (typeof value === "number") setNumber(index, "Double", value);
-    else if (typeof value === "boolean")
-      setNumber(index, "Byte", Number(value));
-    else if (typeof value === "bigint") {
+    if (typeof value === "number" && nodeType !== undefined) {
+      setNumber(
+        index,
+        nodeType,
+        nodeType === "Float" ? shortestFloat32(value) : value,
+      );
+    } else if (typeof value === "bigint") {
       types[index] = TYPE_CODE.Long;
       longs[index] = value;
     } else if (typeof value === "string") {
@@ -159,12 +204,16 @@ export function flattenNbt(nbt: NBTData): FlatNbt {
       value instanceof BigUint64Array
     ) {
       setArray(index, "LongArray", value);
-    } else if (Array.isArray(value)) {
+    } else if (Array.isArray(value) && codec !== undefined) {
       types[index] = TYPE_CODE.List;
-      for (const entry of value) visit(null, entry);
-    } else if (isCompound(value)) {
+      value.forEach((entry, entryIndex) => {
+        visit(null, entry, itemCodec(codec, entryIndex));
+      });
+    } else if (isCompound(value) && codec !== undefined) {
       types[index] = TYPE_CODE.Compound;
-      for (const key of Object.keys(value)) visit(key, value[key]);
+      for (const [key, field, fieldCodec] of fields(value, codec)) {
+        visit(key, field, fieldCodec);
+      }
     } else {
       throw new TypeError(`Unsupported NBT value for tag "${name}"`);
     }
@@ -173,7 +222,7 @@ export function flattenNbt(nbt: NBTData): FlatNbt {
     subtreeSizes[index] = nextIndex - index;
   }
 
-  visit(nbt.rootName || "(root)", nbt.data);
+  visit(nbt.name || "(root)", nbt.root, nbt.codec);
 
   const arrayTypes = new Uint8Array(arrays.length);
   const arrayOffsets = new Uint32Array(arrays.length);
