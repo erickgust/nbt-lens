@@ -10,7 +10,7 @@
         "@tailwindcss/vite": "4.3.3",
         "@tanstack/react-virtual": "3.14.14",
         "clsx": "2.1.1",
-        "lectern-nbt": "link:../lectern-nbt",
+        "lectern-nbt": "0.1.0",
         "lucide-react": "1.41.0",
         "react": "19.2.8",
         "react-dom": "19.2.8",
@@ -683,7 +683,7 @@
 
     "kleur": ["kleur@3.0.3", "", {}, "sha512-eTIzlVOSUR+JxdDFepEYcBMtZ9Qqdef+rnzWdRZuMbOywu5tO2w2N7rqjoANZ5k9vywhL6Br1VRjUIgTQx4E8w=="],
 
-    "lectern-nbt": ["lectern-nbt@link:../lectern-nbt", { "hasInstallScript": true }],
+    "lectern-nbt": ["lectern-nbt@0.1.0", "", { "bin": { "lectern-nbt": "dist/cli/main.js" } }, "sha512-CN3sRKrCjo17nEh+A4qvaKBU6PVq8iQdeUSWIhY1bLhOD4MkIPzbyd2LfZGYwObzM2TcoS+LARmImJGcFPiq8g=="],
 
     "lefthook": ["lefthook@2.2.2", "", { "optionalDependencies": { "lefthook-android-arm64": "2.2.2", "lefthook-darwin-arm64": "2.2.2", "lefthook-darwin-x64": "2.2.2", "lefthook-freebsd-arm64": "2.2.2", "lefthook-freebsd-x64": "2.2.2", "lefthook-linux-arm64": "2.2.2", "lefthook-linux-x64": "2.2.2", "lefthook-openbsd-arm64": "2.2.2", "lefthook-openbsd-x64": "2.2.2", "lefthook-windows-arm64": "2.2.2", "lefthook-windows-x64": "2.2.2" }, "hasInstallScript": true, "bin": { "lefthook": "bin/index.js" } }, "sha512-37fYHAhL12r1twaEV0PA5TwoIT491eTGGYjhhXxlYNMq3DSkiGZBQ++Jfk5maXj0vq52NRauLtMikBKtbNJs3Q=="],
 

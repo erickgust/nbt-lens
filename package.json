@@ -22,7 +22,7 @@
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-virtual": "3.14.14",
     "clsx": "2.1.1",
-    "lectern-nbt": "link:../lectern-nbt",
+    "lectern-nbt": "0.1.0",
     "lucide-react": "1.41.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
